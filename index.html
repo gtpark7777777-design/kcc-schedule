@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>일산지점 업무일정 대시보드 v29 · 현재 월 자동 진입 + D-day 카드</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f7f7f5;
+  --bg-tertiary: #efeee8;
+  --bg-info: #E6F1FB;
+  --bg-success: #E1F5EE;
+  --text-primary: #1a1a1a;
+  --text-secondary: #6b6b66;
+  --text-tertiary: #9b9b96;
+  --border-light: rgba(0,0,0,0.08);
+  --border-mid: rgba(0,0,0,0.15);
+  --border-info: #185FA5;
+  --accent: #185FA5;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1f1f1d;
+    --bg-secondary: #2a2a28;
+    --bg-tertiary: #2c2c2a;
+    --bg-info: #042C53;
+    --bg-success: #0d3a2e;
+    --text-primary: #f0efeb;
+    --text-secondary: #b4b2a9;
+    --text-tertiary: #888780;
+    --border-light: rgba(255,255,255,0.1);
+    --border-mid: rgba(255,255,255,0.2);
+  }
+}
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 14px; line-height: 1.6;
+  padding: 24px 16px; min-height: 100vh;
+}
+.container { max-width: 1400px; margin: 0 auto; }
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+}
+.header h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.header .sub { font-size: 13px; color: var(--text-secondary); }
+.controls { display: flex; align-items: center; gap: 8px; }
+
+/* 탭 */
+.tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+.tab {
+  padding: 10px 20px;
+  font-size: 14px; font-weight: 500;
+  background: transparent; border: 0;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.tab:hover { color: var(--text-primary); }
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tab .badge {
+  display: inline-block; margin-left: 6px;
+  font-size: 10px; padding: 1px 6px; border-radius: 999px;
+  background: var(--bg-secondary); color: var(--text-secondary);
+}
+.tab.active .badge { background: var(--bg-info); color: var(--accent); }
+
+select, button, input, textarea {
+  font-family: inherit; font-size: 14px;
+  padding: 8px 12px; border: 0.5px solid var(--border-mid);
+  background: var(--bg-primary); color: var(--text-primary);
+  border-radius: var(--radius-md);
+}
+button { cursor: pointer; transition: background 0.15s; }
+button:hover { background: var(--bg-secondary); }
+button.primary {
+  background: var(--accent); color: white; border-color: var(--accent);
+}
+button.primary:hover { background: #134d8c; }
+select { min-width: 160px; cursor: pointer; }
+
+.filter-row {
+  display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
+  font-size: 12px; align-items: center;
+}
+.filter-row label {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px;
+  background: var(--bg-primary); border: 0.5px solid var(--border-light);
+  cursor: pointer; user-select: none;
+}
+.filter-row input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; }
+.filter-hint { color: var(--text-tertiary); margin-left: 6px; }
+
+.layout {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px;
+}
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.card {
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 15px; font-weight: 500; }
+.card-summary { font-size: 12px; color: var(--text-secondary); }
+
+.weekday-row {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+}
+.weekday {
+  text-align: center; font-size: 11px; color: var(--text-secondary);
+  padding: 6px 0; font-weight: 500;
+}
+.weekday.sun { color: #A32D2D; }
+.weekday.sat { color: #185FA5; }
+
+.cal-week {
+  display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 3px; margin-bottom: 3px; position: relative;
+}
+.day-cell {
+  min-height: 130px;
+  border-radius: 6px; padding: 5px 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  cursor: pointer; border: 0.5px solid var(--border-light);
+  background: var(--bg-primary);
+  overflow: hidden; position: relative;
+}
+.day-cell:hover { border-color: var(--border-mid); }
+.day-cell.empty { cursor: default; background: transparent; border-color: transparent; }
+.day-cell.today { background: var(--bg-info); border-color: var(--border-info); }
+.day-cell.selected { border-color: var(--border-info); border-width: 1.5px; }
+.day-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+.day-num { font-size: 11px; font-weight: 500; }
+.day-num.sun { color: #A32D2D; }
+.day-num.sat { color: #185FA5; }
+.day-num.muted { color: var(--text-tertiary); }
+.day-count {
+  font-size: 9px; color: var(--text-secondary);
+  background: var(--bg-secondary); padding: 1px 5px; border-radius: 4px;
+}
+.cell-events { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.cell-event {
+  font-size: 10px; padding: 2px 5px;
+  border-radius: 3px; border-left: 2px solid;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.4;
+}
+.cell-more { font-size: 9px; color: var(--text-secondary); padding: 1px 5px; }
+
+.span-bar {
+  position: absolute;
+  font-size: 10px; padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.4; font-weight: 500;
+  cursor: pointer; z-index: 2;
+  border-left: 2px solid;
+}
+.span-bar.continues-left { border-left: 0; border-radius: 0 3px 3px 0; padding-left: 4px; }
+.span-bar.continues-right { border-radius: 3px 0 0 3px; }
+
+.event-list {
+  display: flex; flex-direction: column; gap: 8px;
+  max-height: 720px; overflow-y: auto; padding-right: 4px;
+}
+.event-item {
+  padding: 9px 11px; border-radius: 6px; border-left: 3px solid;
+  background: var(--bg-secondary);
+  position: relative;
+}
+.event-item.priority { border-left-width: 4px; }
+
+/* ───── v15: D-day 중요 일정 카드 ───── */
+.d-day-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+.d-day-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-light);
+  border-left: 5px solid #3b82f6;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.d-day-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+.d-day-card.dday-urgent { border-left-color: #dc2626; }
+.d-day-card.dday-soon { border-left-color: #f59e0b; }
+.d-day-card.dday-upcoming { border-left-color: #3b82f6; }
+.d-day-card.dday-past { border-left-color: #9ca3af; opacity: 0.6; }
+.dd-title {
+  font-size: 13px;
+  color: var(--text-primary);
+  font-weight: 500;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dd-dday {
+  font-size: 26px;
+  font-weight: 700;
+  color: #f97316;
+  line-height: 1;
+  margin-bottom: 4px;
+  letter-spacing: -0.5px;
+}
+.d-day-card.dday-urgent .dd-dday { color: #dc2626; }
+.d-day-card.dday-soon .dd-dday { color: #f59e0b; }
+.d-day-card.dday-upcoming .dd-dday { color: #3b82f6; }
+.d-day-card.dday-past .dd-dday { color: #9ca3af; }
+.dd-subtitle {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  line-height: 1.4;
+}
+.event-time { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+.event-title { font-size: 13px; font-weight: 500; line-height: 1.45; margin-bottom: 4px; }
+.event-detail {
+  font-size: 11px; color: var(--text-secondary); line-height: 1.5;
+  padding-top: 4px; border-top: 0.5px dashed var(--border-light); margin-top: 4px;
+}
+.event-detail strong { color: var(--text-primary); }
+.event-detail a { color: var(--border-info); text-decoration: none; word-break: break-all; }
+.src-badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 500; }
+.jlrk-badge {
+  font-size: 9px; padding: 1px 5px; border-radius: 3px;
+  background: #fef3c7; color: #92400e; font-weight: 600;
+}
+.user-badge {
+  font-size: 9px; padding: 1px 5px; border-radius: 3px;
+  background: #DBEAFE; color: #1E40AF; font-weight: 600;
+}
+.delete-btn {
+  position: absolute; top: 6px; right: 6px;
+  width: 20px; height: 20px;
+  font-size: 11px; color: var(--text-tertiary);
+  background: transparent; border: 0; border-radius: 4px;
+  cursor: pointer; padding: 0;
+  display: none;
+}
+.event-item:hover .delete-btn { display: block; }
+.delete-btn:hover { background: #fee; color: #c00; }
+.empty-state {
+  text-align: center; padding: 50px 20px;
+  color: var(--text-tertiary); font-size: 13px;
+}
+
+.upcoming {
+  margin-top: 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+.upcoming-row {
+  padding: 7px 0; border-bottom: 0.5px solid var(--border-light);
+  display: flex; gap: 10px; align-items: center; font-size: 13px;
+}
+.upcoming-row:last-child { border-bottom: 0; }
+.upcoming-cat {
+  font-size: 11px; padding: 1px 8px; border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 일정 추가 입력 폼 */
+.add-form {
+  margin-top: 20px;
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+}
+.add-form-title {
+  font-size: 15px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 4px;
+}
+.add-form-hint {
+  font-size: 12px; color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+.add-form-grid {
+  display: grid;
+  grid-template-columns: 110px 130px 100px 1fr 120px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+@media (max-width: 900px) {
+  .add-form-grid { grid-template-columns: 1fr 1fr; }
+}
+.add-form-grid input, .add-form-grid select { width: 100%; }
+.add-form-detail {
+  width: 100%;
+  margin-bottom: 10px;
+  resize: vertical;
+  min-height: 60px;
+  font-family: inherit;
+}
+.add-form-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.add-preview {
+  font-size: 12px; color: var(--text-secondary);
+  flex: 1;
+  padding: 6px 10px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  display: none;
+}
+.add-preview.show { display: block; }
+.add-preview .cat-badge {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; margin-right: 5px;
+}
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: #1a1a1a; color: white;
+  padding: 12px 20px; border-radius: 999px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  opacity: 0; transition: all 0.3s ease;
+  z-index: 1000; pointer-events: none;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.footer {
+  margin-top: 20px; text-align: center;
+  font-size: 12px; color: var(--text-tertiary);
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 3px; }
+
+/* 입력 라벨 */
+.input-with-label {
+  display: flex; flex-direction: column; gap: 3px;
+}
+.input-label {
+  font-size: 11px; color: var(--text-secondary); font-weight: 500;
+  padding-left: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div>
+      <h1>월간 업무 일정</h1>
+      <p class="sub">KCC오토모빌 일산 · 박기택 지점장</p>
+    </div>
+    <div class="controls">
+      <select id="month-select"><!-- 🆕 v16: 옵션은 buildMonthOptions()가 '오늘' 기준으로 자동 생성 --></select>
+      <button onclick="goToday()">오늘</button>
+      <button id="refresh-btn" onclick="refreshAndSync()" title="Gmail·시트 동기화 + 캘린더 새로고침 (1버튼 통합)" style="background:#0f9d58; color:white;">🔄 새로고침</button>
+      <button onclick="openSheet()" title="구글시트 열기" style="background:#1a73e8; color:white;">📊 시트 열기</button>
+    </div>
+  </div>
+
+  <!-- 설정 모달 -->
+  <div id="settings-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center;">
+    <div style="background:var(--bg-primary); border-radius:var(--radius-lg); padding:24px; max-width:560px; width:90%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:16px; font-weight:500;">⚙️ 새로고침 설정</h3>
+        <button onclick="closeSettings()" style="background:transparent; border:0; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+        Google Apps Script 웹앱 URL을 입력하면 「🔄 새로고침」 버튼이 활성화됩니다. 
+        한 번만 입력하면 브라우저에 저장되어 다음에는 자동 적용됩니다.
+      </p>
+      <input type="text" id="settings-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; margin-bottom:10px;">
+      <p style="font-size:11px; color:var(--text-tertiary); margin-bottom:14px; line-height:1.5;">
+        설정 방법: script.google.com 프로젝트 → 「배포 → 새 배포 → 웹앱」 → 액세스 「본인만」, 실행 「나」 → 발급된 URL 복사
+      </p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button onclick="testGasUrl()">연결 테스트</button>
+        <button class="primary" onclick="saveGasUrl()">저장</button>
+      </div>
+      <div id="settings-status" style="margin-top:10px; font-size:12px;"></div>
+    </div>
+  </div>
+
+  <!-- v15: 중요 일정 D-day 카드 -->
+  <div class="d-day-strip" id="critical-dday-strip"></div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <button class="tab active" data-tab="business" onclick="switchTab('business')">
+      💼 업무일정 <span class="badge" id="tab-count-business">0</span>
+    </button>
+    <button class="tab" data-tab="personal" onclick="switchTab('personal')">
+      🏠 개인일정 <span class="badge" id="tab-count-personal">0</span>
+    </button>
+    <button class="tab" data-tab="all" onclick="switchTab('all')">
+      📅 전체 보기 <span class="badge" id="tab-count-all">0</span>
+    </button>
+  </div>
+
+  <div class="filter-row" id="filter-row-business">
+    <label><input type="checkbox" id="filter-sales" checked> 영업/출고</label>
+    <label><input type="checkbox" id="filter-event" checked> 이벤트/외부/교육</label>
+    <span class="filter-hint">체크 해제 시 달력에서 숨김</span>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="cal-title">불러오는 중…</span>
+        <span class="card-summary" id="cal-summary">총 0건</span>
+      </div>
+      <div class="weekday-row" id="weekday-row"></div>
+      <div id="calendar-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="list-title">전체</span>
+        <button onclick="showAll()" style="font-size: 12px; padding: 4px 10px;">전체</button>
+      </div>
+      <div class="event-list" id="event-list"></div>
+    </div>
+  </div>
+
+  <!-- 🆕 v21: 제출 마감 D-day (메일에서 추출한 제출 일정만 별도 정리) -->
+  <div class="upcoming" id="submit-deadline-card" style="border:1px solid #FCA5A5; background:#FEF2F2;">
+    <div class="card-header">
+      <span class="card-title">📤 제출 마감 D-day</span>
+      <span style="font-size: 11px; color: var(--text-secondary);">메일 클릭 시 원문 열람</span>
+    </div>
+    <div id="submit-deadline-list"></div>
+  </div>
+
+  <div class="upcoming">
+    <div class="card-header">
+      <span class="card-title">📌 다가오는 핵심 일정</span>
+      <span style="font-size: 11px; color: var(--text-secondary);">당직/PS/대휴 제외</span>
+    </div>
+    <div id="upcoming-list"></div>
+  </div>
+
+  <!-- 🆕 v17: 네이버 캘린더 임베드 (공개 URL 실시간 표시) -->
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header">
+      <span class="card-title">📅 네이버 캘린더 <span style="font-size:11px; color:var(--text-tertiary); font-weight:normal;">— 실시간 연동</span></span>
+      <span style="display:flex; align-items:center; gap:8px;">
+        <a href="https://naver.me/Gip32mkQ" target="_blank" rel="noopener" style="font-size:12px; color:#03c75a; text-decoration:none;">↗ 새 탭으로 열기</a>
+        <button onclick="toggleNaverCal()" id="naver-toggle-btn" style="font-size:12px; padding:4px 10px;">접기</button>
+      </span>
+    </div>
+    <div id="naver-cal-wrap">
+      <iframe id="naver-cal-frame" src="https://naver.me/Gip32mkQ"
+              style="width:100%; height:600px; border:0.5px solid var(--border-light); border-radius:8px;"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div style="font-size:11px; color:var(--text-tertiary); margin-top:6px; line-height:1.5;">
+        ⚠️ 네이버 캘린더에서 일정을 수정하면 이 화면에도 자동 반영됩니다(새로고침 시). 위 박스가 계속 비어 보이면 네이버가 임베드를 막은 것이니 「↗ 새 탭으로 열기」를 사용하세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- 일정 추가 폼 (페이지 최하단) -->
+  <div class="add-form">
+    <div class="add-form-title">
+      ✏️ <span>새 일정 추가</span>
+      <span style="font-size:11px; color:var(--text-tertiary); font-weight:normal;">— 내용 입력 시 자동 분류</span>
+    </div>
+    <div class="add-form-hint">
+      날짜·내용 입력 시 키워드로 자동 분류됩니다 (출고/회의/교육/이벤트/개인 등). 
+      <strong>회의·미팅</strong>은 시간을 정확히 입력하세요 — 「오후 5시」, 「17:00-17:25」 같이 적으면 자동 추출됩니다. Enter 키 또는 「추가」 버튼으로 저장.
+    </div>
+
+    <div class="add-form-grid">
+      <div class="input-with-label">
+        <span class="input-label">📂 구분</span>
+        <select id="input-tab">
+          <option value="auto" selected>🤖 자동 분류</option>
+          <option value="business">💼 업무일정</option>
+          <option value="personal">🏠 개인일정</option>
+        </select>
+      </div>
+      <div class="input-with-label">
+        <span class="input-label">📅 날짜</span>
+        <input type="date" id="input-date">
+      </div>
+      <div class="input-with-label">
+        <span class="input-label">⏰ 시간</span>
+        <input type="text" id="input-time" placeholder="14:00 또는 종일" value="">
+      </div>
+      <div class="input-with-label">
+        <span class="input-label">📝 일정 내용 (필수)</span>
+        <input type="text" id="input-title" placeholder="예: RR P530 출고 (홍길동) / 가족 식사 / Teams 회의 등" autocomplete="off">
+      </div>
+      <div class="input-with-label">
+        <span class="input-label">🔄 종료일 (선택)</span>
+        <input type="date" id="input-end-date" placeholder="연속 일정">
+      </div>
+    </div>
+
+    <textarea id="input-detail" class="add-form-detail" placeholder="📋 상세 내용 (선택) — 장소, 참석자, 메모 등"></textarea>
+
+    <div class="add-form-actions">
+      <button class="primary" onclick="addEvent()">➕ 일정 추가</button>
+      <button onclick="exportData()">📥 JSON 내보내기</button>
+      <button onclick="importData()">📤 JSON 가져오기</button>
+      <button onclick="clearAllUserEvents()" style="margin-left:auto;">🗑️ 내가 추가한 일정 전부 삭제</button>
+      <div class="add-preview" id="add-preview"></div>
+    </div>
+
+    <input type="file" id="import-file" accept=".json" style="display:none;">
+  </div>
+
+  <div class="footer">
+    <div style="opacity:0.7;">v29 · 박기택 지점장 · KCC오토모빌 일산<br>
+    매일 04:30 KST 자동 정리 + 「🔄 새로고침」 = Gmail 7일치 즉시 스캔 + 네이버 캘린더 갱신<br>
+    🆕 v28: 메일 본문 2차 검수 — PEF 시각 09:00→09:30~12:30 정정<br>
+    🆕 v29: 📬 메일은 「도착한 날짜」에 기록(발신시각·발신자·제목) — 6/3 GRS 준비리스트·6/1 도착분 추가. 마감/행사는 마감일·행사일에 별도 유지
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 카테고리 정의 =====
+const CATS = {
+  duty:     { label:'당직',      color:'#854F0B', bg:'#FAEEDA', short:(t)=>t.replace('[당직] ','').replace(/\([^)]+\)/g,'').trim() },
+  ps:       { label:'PS',        color:'#0F6E56', bg:'#E1F5EE', short:(t)=>'PS '+t.replace('[PS] ','') },
+  daehyu:   { label:'대휴',      color:'#534AB7', bg:'#EEEDFE', short:(t)=>t.replace('대체휴무 — ','대휴 ').replace('대휴 — ','대휴 ') },
+  sales:    { label:'영업/출고', color:'#185FA5', bg:'#E6F1FB', short:(t)=>t.replace('⭐ ','★').replace(/⭐/g,'').slice(0,18) },
+  event:    { label:'이벤트',    color:'#993C1D', bg:'#FAECE7', short:(t)=>t.replace(/⭐+/g,'★').slice(0,18) },
+  meeting:  { label:'회의/화상', color:'#7C3AED', bg:'#F3E8FF', short:(t)=>t.slice(0,18) },
+  training: { label:'교육',      color:'#0891B2', bg:'#CFFAFE', short:(t)=>t.replace(/⭐+/g,'★').slice(0,18) },
+  external: { label:'본사/외부', color:'#993C1D', bg:'#FAECE7', short:(t)=>t.replace(/⭐+/g,'★').slice(0,18) },
+  personal: { label:'개인',      color:'#DB2777', bg:'#FCE7F3', short:(t)=>t.slice(0,18) },
+  health:   { label:'건강/병원', color:'#059669', bg:'#D1FAE5', short:(t)=>t.slice(0,18) },
+  family:   { label:'가족',      color:'#D97706', bg:'#FEF3C7', short:(t)=>t.slice(0,18) },
+  hobby:    { label:'취미/여가', color:'#7C3AED', bg:'#EDE9FE', short:(t)=>t.slice(0,18) },
+  etc:      { label:'기타',      color:'#475569', bg:'#F1F5F9', short:(t)=>t.slice(0,18) },
+  holiday:  { label:'공휴일',    color:'#DC2626', bg:'#FEE2E2', short:(t)=>t.slice(0,18) },
+  mail:     { label:'메일',      color:'#0C447C', bg:'#E6F1FB', short:(t)=>t.slice(0,44) }
+};
+
+// ===== GAS 웹앱 URL 관리 =====
+const GAS_URL_KEY = 'gtpark_gas_url_v5';
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxQFiHzXOE0Ffbm1xEM9s3EiA6zyeUzmESh5vsNLUlzcYbNA4Pgp6u4JgLmQqHqqRxs/exec';
+function getGasUrl() { return localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL; }
+function setGasUrl(url) { localStorage.setItem(GAS_URL_KEY, url); }
+
+function openSettings() {
+  document.getElementById('settings-url').value = getGasUrl();
+  document.getElementById('settings-status').textContent = '';
+  document.getElementById('settings-modal').style.display = 'flex';
+}
+function closeSettings() {
+  document.getElementById('settings-modal').style.display = 'none';
+}
+function saveGasUrl() {
+  const url = document.getElementById('settings-url').value.trim();
+  if (url && !url.startsWith('https://script.google.com/')) {
+    document.getElementById('settings-status').innerHTML = '<span style="color:#c00;">⚠️ Apps Script URL 형식이 올바르지 않습니다</span>';
+    return;
+  }
+  setGasUrl(url);
+  closeSettings();
+  showToast('⚙️ 설정이 저장되었습니다');
+  updateRefreshButtonState();
+}
+
+async function testGasUrl() {
+  const url = document.getElementById('settings-url').value.trim();
+  const status = document.getElementById('settings-status');
+  if (!url) { status.innerHTML = '<span style="color:#c00;">URL을 입력하세요</span>'; return; }
+  status.innerHTML = '<span style="color:var(--text-secondary);">🔄 연결 테스트 중…</span>';
+  try {
+    const r = await fetch(url + '?action=calendar');
+    const data = await r.json();
+    if (data.ok) {
+      status.innerHTML = `<span style="color:#0a0;">✓ 연결 성공! 캘린더 일정 ${data.data.length}건 확인</span>`;
+    } else {
+      status.innerHTML = `<span style="color:#c00;">⚠️ 응답 오류: ${data.error}</span>`;
+    }
+  } catch(e) {
+    status.innerHTML = `<span style="color:#c00;">⚠️ 연결 실패: ${e.message}</span>`;
+  }
+}
+
+function updateRefreshButtonState() {
+  const btn = document.getElementById('refresh-btn');
+  if (!btn) return;
+  if (getGasUrl()) {
+    btn.disabled = false;
+    btn.title = '구글 캘린더 최신 데이터 가져오기';
+    btn.style.opacity = '1';
+  } else {
+    btn.disabled = false;
+    btn.title = '⚙️ 설정에서 GAS URL을 먼저 입력하세요';
+    btn.style.opacity = '0.6';
+  }
+}
+
+// ===== 새로고침: Gmail 동기화 + 캘린더 + 시트 데이터 모두 갱신 =====
+let calendarFromGas = null;
+let mailsheetFromGas = null;
+
+async function refreshCalendar() {
+  const url = getGasUrl();
+  if (!url) {
+    if (confirm('GAS 웹앱 URL이 설정되지 않았습니다.\n지금 설정하시겠습니까?')) {
+      openSettings();
+    }
+    return;
+  }
+
+  const btn = document.getElementById('refresh-btn');
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '⏳ Gmail 체크 중...';
+  btn.disabled = true;
+
+  try {
+    const startMs = Date.now();
+    
+    // syncnow 액션 호출: Gmail 즉시 동기화 + 캘린더 + 시트 데이터 모두 받기
+    const res = await fetch(url + '?action=syncnow', { method: 'GET' });
+    const json = await res.json();
+    
+    if (!json.ok) throw new Error(json.error || 'Unknown error');
+
+    // 캘린더 데이터 변환
+    if (json.calendar) {
+      calendarFromGas = convertGasCalendar(json.calendar);
+    }
+    
+    // 시트 메일 데이터 저장
+    if (json.mailsheet) {
+      mailsheetFromGas = json.mailsheet;
+    }
+    
+    const elapsed = ((Date.now() - startMs) / 1000).toFixed(1);
+    localStorage.setItem(AUTO_SYNC_KEY, Date.now().toString());
+    renderCalendar();
+    updateLastSyncDisplay();
+    
+    // 동기화 결과 토스트 표시
+    const synced = json.synced || {};
+    const addedMsg = synced.added > 0 
+      ? `📧 새 메일 ${synced.added}건 추가 (JLRK ${synced.jlrkCount}건)` 
+      : '📧 새 메일 없음';
+    const calCount = json.calendar ? json.calendar.length : 0;
+    showToast(`✓ ${addedMsg} · 📅 캘린더 ${calCount}건 (${elapsed}초)`);
+    
+  } catch (e) {
+    showToast(`⚠️ 새로고침 실패: ${e.message}`);
+    console.error(e);
+  } finally {
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }
+}
+
+// GAS 캘린더 응답을 대시보드 형식으로 변환
+function convertGasCalendar(gasEvents) {
+  const single = {};  // {date: [event, ...]}
+  const spans = [];   // 연속 일정
+
+  gasEvents.forEach(ev => {
+    const cat = guessCalendarCategory(ev.title);
+    const isMultiDay = ev.startDate !== ev.endDate && !ev.allDay
+      ? false  // 시간 일정이 자정 넘기는 경우는 단일로 처리
+      : ev.startDate !== ev.endDate;
+
+    // 종일 + 다일 이벤트는 끝일 보정 (구글은 종료일 다음날 자정으로 표시)
+    let realEndDate = ev.endDate;
+    if (ev.allDay && ev.endDate !== ev.startDate) {
+      const d = new Date(ev.endDate);
+      d.setDate(d.getDate() - 1);
+      realEndDate = d.toISOString().slice(0, 10);
+    }
+
+    if (ev.allDay && realEndDate > ev.startDate) {
+      // 연속 종일 일정
+      spans.push({
+        startDate: ev.startDate,
+        endDate: realEndDate,
+        cat, title: ev.title,
+        src: 'cal-live',
+        detail: (ev.location ? '📍 ' + ev.location + '<br>' : '') + (ev.description || '')
+      });
+    } else {
+      // 단일 일정
+      const key = ev.startDate;
+      if (!single[key]) single[key] = [];
+      const time = ev.allDay ? '종일'
+        : (ev.startTime === ev.endTime ? ev.startTime : `${ev.startTime}-${ev.endTime}`);
+      single[key].push({
+        time, cat, title: ev.title,
+        src: 'cal-live',
+        detail: (ev.location ? '📍 ' + ev.location + '<br>' : '') + (ev.description || '')
+      });
+    }
+  });
+
+  return { single, spans };
+}
+
+// 캘린더 일정 제목으로 카테고리 추측
+function guessCalendarCategory(title) {
+  const t = (title || '').toLowerCase();
+  if (/\[당직\]|당직/.test(t)) return 'duty';
+  if (/\[ps\]|^ps\s/.test(t)) return 'ps';
+  if (/대휴|대체\s*휴무/.test(t)) return 'daehyu';
+  if (/teams|zoom|미팅|회의|화상/.test(t)) return 'meeting';
+  if (/교육|training|워크샵|세미나/.test(t)) return 'training';
+  if (/시승|행사|이벤트|defender|experience/.test(t)) return 'event';
+  if (/grs|평가|감사|점검|본사|jlrk/.test(t)) return 'external';
+  if (/출고|계약|상담|품의/.test(t)) return 'sales';
+  return 'etc';
+}
+
+// ===== 자동 분류 룰셋 =====
+function classifyEvent(title, detail = '') {
+  const text = (title + ' ' + detail).toLowerCase();
+
+  // 개인 일정 키워드 (우선)
+  if (/가족|아내|와이프|아이|아들|딸|부모|어머니|아버지|장모|시부모|모임|식사|저녁식사|점심약속|약속|여행|휴가/.test(text))
+    return /병원|건강|운동|헬스|진료|검진|치과|약/.test(text) ? 'health' : 'family';
+  if (/병원|건강|운동|헬스|진료|검진|치과|약국|약 처방|체크업|마사지|필라테스|요가|스파/.test(text))
+    return 'health';
+  if (/골프|영화|콘서트|공연|취미|독서|전시|관람|등산|낚시|캠핑/.test(text))
+    return 'hobby';
+
+  // 업무 - 회의 (Teams/화상/미팅) — 강력 우선순위
+  if (/teams|zoom|webex|google\s*meet|화상|미팅|회의|컨퍼런스|conf\s*call|kick.?off|review|클로징|closing|미링크|모임\s*id/i.test(text))
+    return 'meeting';
+
+  // 업무 - 교육
+  if (/교육|training|workshop|워크샵|워크숍|세미나|특강|강의|커리큘럼|tech\s*talk|product\s*training|professional\s*course|foundation|certification/i.test(text))
+    return 'training';
+
+  // 업무 - 이벤트 (시승/행사/오픈)
+  if (/시승|test\s*drive|행사|이벤트|런칭|launching|로드쇼|전시|쇼룸|오픈하우스|experience\s*week|defender|bespoke/i.test(text))
+    return 'event';
+
+  // 업무 - 본사/외부 (GRS/감사/방문)
+  if (/grs|감사|평가|점검|본사|jlrk|jlr\s*korea|방문|상무님|본부장|점장 회의|지점장 회의/i.test(text))
+    return 'external';
+
+  // 업무 - 영업/출고 (출고/계약/품의)
+  if (/출고|계약|상담|품의|증차|네고|네고시에이션|negotiation|시승차|재고|스왑|swap|옵션|보증|할인|렌트|리스|fs\s*renewal/i.test(text))
+    return 'sales';
+
+  // 업무 - 당직/PS/대휴
+  if (/당직/i.test(text)) return 'duty';
+  if (/^ps[\s\]]|전시장 안내|쇼룸 당번/i.test(text)) return 'ps';
+  if (/대휴|대체\s*휴무|연차|휴가|월차/.test(text))
+    return /가족|여행|개인/.test(text) ? 'personal' : 'daehyu';
+
+  return null;
+}
+
+// ===== 입력에서 시간 자동 추출 (예: "오후 5시 미팅" → "17:00") =====
+function extractTimeFromText(text) {
+  if (!text) return null;
+  // 1. "HH:MM-HH:MM" 또는 "HH:MM~HH:MM" 형태
+  const range = text.match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);
+  if (range) return `${range[1].padStart(2,'0')}:${range[2]}-${range[3].padStart(2,'0')}:${range[4]}`;
+
+  // 2. "오후 5시 ~ 오후 5시 25분" / "오전 9시 30분"
+  const koRange = text.match(/(오전|오후)\s*(\d{1,2})시\s*(\d{1,2})?분?\s*[-~]\s*(오전|오후)?\s*(\d{1,2})시\s*(\d{1,2})?분?/);
+  if (koRange) {
+    let h1 = parseInt(koRange[2]); if (koRange[1]==='오후' && h1<12) h1+=12; if (koRange[1]==='오전' && h1===12) h1=0;
+    let h2 = parseInt(koRange[5]); const ampm2 = koRange[4] || koRange[1];
+    if (ampm2==='오후' && h2<12) h2+=12; if (ampm2==='오전' && h2===12) h2=0;
+    const m1 = koRange[3] ? koRange[3].padStart(2,'0') : '00';
+    const m2 = koRange[6] ? koRange[6].padStart(2,'0') : '00';
+    return `${String(h1).padStart(2,'0')}:${m1}-${String(h2).padStart(2,'0')}:${m2}`;
+  }
+
+  // 3. "HH:MM"
+  const single = text.match(/(\d{1,2}):(\d{2})/);
+  if (single) return `${single[1].padStart(2,'0')}:${single[2]}`;
+
+  // 4. "오후 5시" / "오전 9시 30분"
+  const ko = text.match(/(오전|오후)\s*(\d{1,2})시\s*(\d{1,2})?분?/);
+  if (ko) {
+    let h = parseInt(ko[2]);
+    if (ko[1]==='오후' && h<12) h+=12;
+    if (ko[1]==='오전' && h===12) h=0;
+    const m = ko[3] ? ko[3].padStart(2,'0') : '00';
+    return `${String(h).padStart(2,'0')}:${m}`;
+  }
+  return null;
+}
+
+// ===== 기본 일정 데이터 (이전 v3에서 가져옴) =====
+const businessEvents = {
+  "2026-05-04": [{ "time": "종일", "cat": "training", "title": "5월 JLRK TV 방영", "src": "jlrk", "detail": "발신: YeJun Lee (ylee13@jaguarlandrover.com)<br>주제: Range Rover SV Black Media Day, Bespoke Studio, Destination Defender 4월 행사 리캡" }],
+  "2026-05-07": [{ "time": "10:00", "cat": "sales", "title": "품의 — RR P530 LWB (최지연)", "src": "mail" }, { "time": "10:30", "cat": "sales", "title": "🚗 [출고] 윤상수→고광온 / RR P530 AB LWB 7seat", "src": "rjm", "detail": "출처: 류지민 배차현황 5/7<br>차량: Range Rover (L460) P530 AB LWB 7seat<br>VIN 뒷6자리: 362647<br>출발지: GLV → 도착지: 일산" }, { "time": "14:30", "cat": "sales", "title": "🚗 [출고] 이상규→덕성농장(주) / RR Sport P360 HSE", "src": "rjm", "detail": "출처: 류지민 배차현황 5/7<br>차량: Range Rover Sport P360 Dynamic HSE<br>VIN 뒷6자리: 622426<br>출발지: GLV → 도착지: 일산" }, { "time": "14:00", "cat": "external", "title": "5월 모객 현황 회신 마감", "src": "jlrk", "detail": "발신: SungWoo Kang 매니저 (skang11@jaguarlandrover.com)<br>요청: KCC 전지점 모객 현황 5/7 퇴근 전까지" }],
+  "2026-05-08": [{ "time": "09:00", "cat": "external", "title": "⭐ FY26 재구매 분석 + FY27 26% 목표", "src": "jlrk", "detail": "발신: TaeHyung Kim 매니저 (tkim1@jaguarlandrover.com)<br>FY26 KCC 평균 재구매율: 23%<br>FY27 KCC 목표 재구매율: 26%" }, { "time": "14:00", "cat": "sales", "title": "OCTA 액세서리 협의 (5/15 홍경호 출고)", "src": "mail" }, { "time": "11:00", "cat": "sales", "title": "🚗 [출고] 김용운→(주)세븐니트 / RR P550e AB", "src": "rjm", "detail": "출처: 류지민 배차현황 5/8<br>차량: Range Rover (L460) P550e AB<br>VIN 뒷6자리: 360145<br>출발지: GLV → 도착지: 일산" }, { "time": "14:30", "cat": "event", "title": "세일즈 워크샵 결재", "src": "mail" }, { "time": "17:00", "cat": "meeting", "title": "⭐ FS Renewal Teams 미팅 안내 도착", "src": "jlrk", "detail": "발신: SaeHee Woo 매니저 (swoo1@jaguarlandrover.com)<br>Teams 모임 ID: 377 011 324 675 367<br>암호: 2Cp3Lw6Z" }],
+  "2026-05-09": [{ "time": "09:00", "cat": "sales", "title": "재고스왑 RRS P400 AB (노상균)", "src": "mail" }],
+  "2026-05-11": [{ "time": "17:00-17:25", "cat": "meeting", "title": "⭐⭐ FS Renewal 안내 — KCC 일산 (Teams 25분)", "src": "jlrk", "detail": "<strong>📅 일시: 2026-05-11 (월) 17:00 ~ 17:25 (25분)</strong><br><strong>📍 장소: Microsoft Teams 모임</strong><br>발신: SaeHee Woo 매니저 (swoo1@jaguarlandrover.com)<br>수신: jshim@jaguarlandrover.com + 박기택 지점장 (단독)<br><br><strong>🔑 Teams 모임 ID: 377 011 324 675 367</strong><br><strong>🔑 암호: 2Cp3Lw6Z</strong><br><a href=\"https://teams.microsoft.com/meet/377011324675367?p=ysIOHTMDVbaHrjEpWw\">▶ 참가 링크 클릭</a>" }, { "time": "10:32", "cat": "training", "title": "🆕 Q1 On-Site Training 일정 공지 도착", "src": "jlrk", "detail": "발신: YeJun Lee 트레이너 (ylee13@jaguarlandrover.com)<br>JLR Korea L&D Center<br><br>⭐ <strong>일산 지점 PEF 평가일: 6/12 (금)</strong> (변경 확정)<br>송파 지점: 6/2 (화) 변경 확정<br><br>오전/오후 방문 시:<br>- [SE 1명, PS 1명] PEF 프로세스 리뷰 & 평가 (VRM · Modern Luxury · People Mgmt · Sales 표준 응대, 1.25점×80=100점, 80점 이상 PASS)<br>- 평가 후 지점장님과 바로 리뷰 진행<br>- [집합 교육] 액세서리 판매 활성화 & L460/461 SV, OCTA, P400<br>- [집합 교육] RR & Defender Financial Service<br><br>※ 박 지점장님 회신: \"일산 방문 일정 체크하고 첨부파일 파악하자\" → 영업팀 전체 공유 완료" }, { "time": "11:31", "cat": "sales", "title": "🆕 5/11 차량 이동 — 디펜더 110 (이종우 / 평택→일산)", "src": "mail", "detail": "발신: 류지민 대리(rjm@kcc.co.kr)<br>담당 SC: 조경문<br>차량: Defender (L663) 110 P300 X-DYN SE<br>출발: 평택 PDI → 도착: 일산" }, { "time": "11:44", "cat": "external", "title": "🆕 시승행사 기념품 회수 — 마감 5/15(금)", "src": "mail", "detail": "발신: 운영기획 김관우 주임 (kkw@kcc.co.kr)<br>5월 익스피리언스 위크 종료 후 잔여 기념품 운영기획팀 전달<br>마감: 5/15(금)<br>※ 일정 내 전달 어려운 경우 사전 협의" }, { "time": "11:02", "cat": "external", "title": "🆕 GRS 평가 대비 — 디스플레이용 차량 영상 자료 도착", "src": "mail", "detail": "발신: 김관우 주임 (kkw@kcc.co.kr)<br>지점 디스플레이 송출용 JLRK 공식 26MY 영상 자료<br>다운: Dropbox → \"Ctrl+K\" → 링크 복사<br>5/12 GRS 서초·5/13 양재 평가 대비" }, { "time": "11:09", "cat": "sales", "title": "🆕 로스트 리드 후속조치 — 윤 상무 지시", "src": "jlrk", "detail": "발신: JinHoon Jung (jjung4@jaguarlandrover.com) → 윤승목 상무님 회신<br>브리티시→KCC 이관 기회 3건 (Customer Voice 설문 피드백)<br>CXP 이관은 완료, Medallia 이관 불가<br><strong>윤승목 상무 지시: \"해당건 담당자 누구인지 확인하고 바로 조치해주세요\"</strong>" }, { "time": "10:34", "cat": "sales", "title": "🆕 KCC 전지점 재고 스왑 요청 — 송파 지점", "src": "mail", "detail": "발신: 문주연 송파 지점장 (jymoon@kcc.co.kr) → 유재한 팀장" }, { "time": "09:34", "cat": "meeting", "title": "🆕 재구매 분석 후속 — 매출이익 기준 회신 도착", "src": "mail", "detail": "발신: 문지훈 대리(jhmoon@kcc.co.kr)<br>JLRK 재구매 vs KCC 재구매 분류 확인 완료<br>일산 SALZA2BX2TH286281: RPM 추가지원금 162만원 기재 (재구매 표기 없음)<br>차주 분석/계획 미팅 자료" }, { "time": "18:00", "cat": "sales", "title": "⚠ 7월 생산 고객 주문 취합 마감", "src": "mail" }],
+  "2026-05-12": [{ "time": "09:00-17:00", "cat": "training", "title": "⭐⭐ JLR Professional 교육 1일차 — 분당 L&D Centre", "src": "jlrk", "detail": "<strong>Day 1: BUILDING A HIGH PERFORMING TEAM</strong><br>SMART 목표설정 · 효과적 피드백 · GROW 코칭 대화법<br>장소: 경기 성남시 분당구 황새울로240번길 12" }, { "time": "전일", "cat": "external", "title": "⭐ FY27 GRS 평가 — 서초 (S) [병행]", "src": "jlrk" }, { "time": "종일", "cat": "sales", "title": "🚙 [시승차] Discovery P360 HSE 입고", "src": "rjm", "detail": "출처: 류지민 배차현황 5/12<br>일산 시승차 신규 입고<br>VIN 뒷6자리: 519580" }, { "time": "종일", "cat": "sales", "title": "🚙 [시승차] RR Velar P400e DYN SE 입고", "src": "rjm", "detail": "출처: 류지민 배차현황 5/12<br>일산 시승차 신규 입고<br>VIN 뒷6자리: 822286" }, { "time": "종일", "cat": "sales", "title": "🚙 [시승차] Defender 110 P400 X → 양재 이관", "src": "rjm", "detail": "출처: 류지민 배차현황 5/12<br>일산 보유 시승차를 양재로 이관<br>VIN 뒷6자리: 520356" }],
+  "2026-05-13": [{ "time": "09:00-17:00", "cat": "training", "title": "⭐⭐ JLR Professional 교육 2일차 — 분당 L&D Centre", "src": "jlrk", "detail": "<strong>Day 2: BUILDING A HIGH PERFORMING TEAM</strong><br>업무 준비도 진단 · 유연한 리더십 · 권한 위임" }, { "time": "전일", "cat": "external", "title": "⭐ FY27 GRS 평가 — 양재 (AS) [병행]", "src": "jlrk" }],
+  "2026-05-14": [{ "time": "09:00-17:00", "cat": "training", "title": "⭐⭐ JLR Professional 교육 3일차 — 분당 L&D Centre", "src": "jlrk", "detail": "<strong>Day 3: DRIVING SUCCESS THROUGH EFFECTIVE MANAGEMENT</strong><br>시간관리 · 감성지능(EQ) · Task/People 균형" }, { "time": "전일", "cat": "external", "title": "⭐⭐ KCC오토모빌 노조 총회 [충돌]", "src": "cal", "detail": "장소: 서울시 강남구 논현동 107-35 성현빌딩 5층<br>※ 교육과 충돌 — 우선순위 협의 필요" }],
+  "2026-05-15": [{ "time": "10:00", "cat": "sales", "title": "⭐ 디펜더 OCTA 출고 (권웅택→홍경호)", "src": "mail", "detail": "VIN 뒷6자리: 610796 (류지민 배차현황 확인)" }, { "time": "11:00", "cat": "sales", "title": "⭐ RR P530 LWB 출고 (남현욱→최지연)", "src": "mail", "detail": "VIN 뒷6자리: 364844 (류지민 배차현황 확인)" }, { "time": "12:00", "cat": "sales", "title": "🚗 [출고] 남현욱→이미영 / Defender 110 P300 X-DYN SE", "src": "rjm", "detail": "출처: 류지민 배차현황 5/15<br>VIN 뒷6자리: 609436<br>출발지: GLV → 도착지: 일산" }, { "time": "14:00", "cat": "sales", "title": "⭐ RR Velar 출고 (남현욱→김상호)", "src": "mail", "detail": "VIN 뒷6자리: 830185 (류지민 배차현황 확인)" }, { "time": "15:00", "cat": "sales", "title": "🚗 [출고] 조경문→이명열 / RR Sport P360 HSE", "src": "rjm", "detail": "출처: 류지민 배차현황 5/15<br>VIN 뒷6자리: 622525<br>출발지: GLV → 도착지: 일산" }],
+  "2026-05-18": [{ "time": "10:00", "cat": "sales", "title": "RR P530 AB SWB 출고 (엄기석/필드원)", "src": "mail" }],
+  "2026-05-19": [{ "time": "13:00", "cat": "sales", "title": "🚗 [출고] 한명숙→노상균 / RR Sport P400 AB", "src": "rjm", "detail": "출처: 류지민 배차현황 5/19<br>차량: Range Rover Sport (L461) P400 AB / Borasco Grey<br>VIN 뒷6자리: 622820<br>출발지: GLV → 도착지: 일산<br>📅 캘린더 자동 등록됨" }, { "time": "15:00", "cat": "sales", "title": "🚗 [출고] 김경환→장소희 / RR Sport P400 AB", "src": "rjm", "detail": "출처: 류지민 배차현황 5/19<br>차량: Range Rover Sport (L461) P400 AB / Santorini Black<br>VIN 뒷6자리: 637617<br>출발지: GLV → 도착지: 일산<br>📅 캘린더 자동 등록됨" }],
+  "2026-05-20": [{ "time": "14:00", "cat": "sales", "title": "🚗 [출고] 김경환→(주)긴자료코 / RR P530 AB LWB", "src": "rjm", "detail": "출처: 류지민 배차현황 5/20<br>차량: Range Rover (L460) P530 Autobiography LWB (5seat) / Santorini Black<br>VIN 뒷6자리: 362008<br>출발지: GLV → 도착지: 일산<br>📅 캘린더 자동 등록됨" }],
+  "2026-06-01": [{ "time": "07:19", "cat": "mail", "title": "브리티시오토 양수양도 3주차 결과 보고 — 운영기획 송원규", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e820dc1d4ea816" }, { "time": "07:29", "cat": "mail", "title": "[KCC운영기획] 6월 시승행사 운영 안내 (6/13~14·모객리스트 6/10 COB 회신) — 김관우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e82170e1372248" }, { "time": "09:23", "cat": "mail", "title": "JLRK 지점별 실적 송부 5월 — 전보연", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e827f86f9310cb" }, { "time": "10:50", "cat": "mail", "title": "리멤버 캠페인 유입 리드 F/up 현황 취합 요청 (4주차) — 에이펙트", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e82d004060eeef" }],
+  "2026-06-02": [{ "time": "전일", "cat": "external", "title": "⭐ GRS 평가 — 분당", "src": "jlrk" }, { "time": "09:00-17:00", "cat": "training", "title": "🆕 PEF 평가 — 송파 (이예준 매니저 방문)", "src": "jlrk", "detail": "5/11 확정. Q1 On-Site Training PEF 평가일. 송파 지점 변경 확정." }, { "time": "10:04", "cat": "mail", "title": "모객현황 확인 요청 (1차 6/9·2차 6/12) — JLRK 강성우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85dcdc8718ea3" }, { "time": "10:05", "cat": "mail", "title": "5월 법인카드 사용내역 (6/4 11시까지 회신) — 재경 조수정", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85dcdcfc66838" }, { "time": "10:14", "cat": "mail", "title": "[결재] 악세사리 28% 할인 상신 — 김용운 (5/29 출고)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85e55ab0d9b33" }, { "time": "10:22", "cat": "mail", "title": "[공지] 2026 상반기 인사평가 시행 — 경영지원 이승열", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85ece1b828d12" }, { "time": "10:55", "cat": "mail", "title": "[결재] 초과근무신청서 — 허소영", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e860b65c262816" }, { "time": "11:26", "cat": "mail", "title": "[결재] 일산전시장 제초작업 업체 사용 — 허소영", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e86270c6779734" }, { "time": "12:11", "cat": "mail", "title": "VRM Sales Process 해약사유 안내 — 영업지원 이정은", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e86505c69e4fd4" }, { "time": "12:12", "cat": "mail", "title": "[중요] 영업지점 어드민 미팅 (6/8 잠정) — 박헌우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e8651df0582851" }, { "time": "12:18", "cat": "mail", "title": "[결재] 전시차 액세서리 주문 — 허소영", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e8657691ac456a" }, { "time": "12:22", "cat": "mail", "title": "SV EVENT 지원·협조 요청 (6/20, 포르쉐클럽) — 운영기획 송원규", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e865a6c9232099" }, { "time": "13:29", "cat": "mail", "title": "RR Golf 참여고객 F/up 요청 — JLRK 강성우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e86984d38329d9" }, { "time": "13:44", "cat": "mail", "title": "FY27 Q1 VRM Lead Management Action Plan — JLRK 정진훈", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e86a6a9518585d" }, { "time": "14:03", "cat": "mail", "title": "분당 영업 GRS 수검결과 (전국 1위·서초 제3자감사 준비) — 강성구", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e86b723c5420e8" }, { "time": "16:18", "cat": "mail", "title": "유리잔·찻잔 배송 안내 (6/4 택배) — 운영기획 김관우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e87329ed25b46e" }, { "time": "17:17", "cat": "mail", "title": "6월 시승행사 Experience Week 운영안 (6/13~14) — JLRK 유나현", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e8769389f5eb83" }, { "time": "19:04", "cat": "mail", "title": "GRS Assessment 유관부서 협조 요청 (BMI 자료) — 허소영", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e87ca822677683" }, { "time": "종일", "cat": "sales", "title": "🚚 일산 입고/배차 2대 (류지민 배차현황)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e81f4e09d0d698", "detail": "<strong>📅 Delivery 2026-06-02 · 도착 일산</strong><br><br>① <strong>조경문</strong> / 노은주<br>　Range Rover (L460) P550e AB · Santorini Black<br>　VIN SALKA9B41TA358368<br><br>② <strong>김용운</strong> / 박기택(지점장님 본인)<br>　Defender (L663) 110 D250 X-Dynamic SE · Carpathian Grey<br>　VIN SALEA7BW6T2516006" }],
+  "2026-06-03": [{ "time": "종일", "cat": "holiday", "title": "지방선거일 (임시공휴일)", "src": "gov" }, { "time": "09:00", "cat": "mail", "title": "[분당] FY27 GRS 준비항목 리스트 공유 (일산 6/4 감사 대비 점검) — 김연우", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e8ac7cb953f011" }],
+  "2026-06-04": [{ "time": "전일", "cat": "external", "title": "⭐⭐ GRS 평가 — 일산 ★중요★", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e8ac7cb953f011", "detail": "일산 지점 직접 평가일. 사전 점검 필수.<br><br>📎 <strong>준비자료 (6/3 도착)</strong>: 분당 GRS 지적사항 정리 + 준비항목 리스트 (김연우, kywoo@kcc.co.kr) — 감사 전 보완 필요 항목 사전 점검 권고" }, { "time": "11:00", "cat": "sales", "title": "📤 5월 법인카드 사용내역 회신 마감", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85dcdcfc66838" }, { "time": "종일", "cat": "sales", "title": "🚚 일산 입고/배차 3대 (류지민 배차현황)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e869e60e31f55c", "detail": "<strong>📅 Delivery 2026-06-04 · 출발 GLV → 도착 일산</strong><br><br>① <strong>김용운</strong> / 코닉에어로스페이스(주)<br>　RR Sport (L461) P360 Dynamic HSE · Borasco Grey<br>　VIN SAL1A2BU4TA643410<br><br>② <strong>권웅택</strong> / 김건우<br>　RR Sport (L461) P360 Dynamic HSE · Borasco Grey<br>　VIN SAL1A2BU7TA647998<br><br>③ <strong>남현욱</strong> / 전세용<br>　Range Rover (L460) P550e AB · Belgravia Green<br>　VIN SALKA9B4XTA366307" }],
+  "2026-06-06": [{ "time": "종일", "cat": "holiday", "title": "현충일", "src": "gov" }],
+  "2026-06-08": [{ "time": "종일", "cat": "meeting", "title": "영업지점 어드민 미팅 (잠정·장소미정)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e8651df0582851" }, { "time": "종일", "cat": "meeting", "title": "인사평가 자기평가서 작성/면담", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85ece1b828d12", "detail": "피평가자 면담 및 자기 평가서 작성일. 최종 제출은 6/12(금) 12:00." }],
+  "2026-06-09": [{ "time": "전일", "cat": "external", "title": "GRS 평가 — 양재 (APO)", "src": "jlrk" }, { "time": "18:00", "cat": "sales", "title": "📤 6월 모객현황 1차 제출 마감", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85dcdc8718ea3" }],
+  "2026-06-10": [{ "time": "전일", "cat": "external", "title": "GRS 평가 — 원주", "src": "jlrk" }, { "time": "종일", "cat": "sales", "title": "📤 시승행사 모객리스트 회신 마감 (COB)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e82170e1372248" }, { "time": "종일", "cat": "meeting", "title": "인사평가 1차 평가 (지점장=1차 평가자)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85ece1b828d12", "detail": "상반기 인사평가 1차 평가일. 최종 제출은 6/12(금) 12:00." }],
+  "2026-06-11": [{ "time": "전일", "cat": "external", "title": "GRS 평가 — 송파", "src": "jlrk" }],
+  "2026-06-12": [{ "time": "09:30-12:30", "cat": "training", "title": "⭐⭐⭐ PEF 평가 — 일산 ★박 지점장 직접 입회★", "src": "jlrk", "detail": "<strong>📅 2026-06-12 (금) 09:30 ~ 12:30 (오전 슬롯)</strong><br>★ 일산 확정 시각 = 이예준 5/13 리마인드 기준 (천안·수원·강서목동·송도만 6/1자 시간변경, 일산 무관)<br>발신: YeJun Lee 트레이너 (ylee13@jaguarlandrover.com)<br>Q1 On-Site Training: PEF Process VRM 평가 & 현장 교육<br><br><strong>콘텐츠 (※아래 오후 집합 항목은 원본 0513 스케줄 기준 · 일산 오후 진행 여부 미확인):</strong><br>• PEF 프로세스 리뷰 & 평가 (SE 1명 + PS 1명)<br>  - VRM > Modern Luxury > People Mgmt > Sales 표준응대<br>  - 1.25점×80문항 = 100점, 80점 이상 PASS<br>• 평가 후 지점장님과 즉시 리뷰<br>• [집합] 액세서리 판매 활성화 + L460/461 SV, OCTA, P400<br>• [집합] RR & Defender Financial Service<br><br>참여: PS 1명 + SE 1명 롤플레이<br>고객 역할: 이예준 매니저 직접 방문" }, { "time": "12:00", "cat": "meeting", "title": "⭐ 상반기 인사평가 최종 제출 마감 (2차 평가)", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85ece1b828d12", "detail": "<strong>📅 최종 제출 기한: 2026-06-12 (금) 12:00</strong><br>발신: 경영지원 이승열 (leesl@kcc.co.kr)<br>평가대상: 25/12/01~26/05/31<br><br>• 자기평가서 6/8 / 1차 평가 6/10 / 2차 평가 6/12<br>• 12:00 이후 접수분은 미반영, 미제출자와 함께 최저점 처리<br>• 팀당 평균점수 83점 조정 (불가피시 81~85점)" }, { "time": "15:00", "cat": "sales", "title": "📤 5P 미팅 자료 회신 마감", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e7265bad02cf06" }, { "time": "18:00", "cat": "sales", "title": "📤 6월 모객현황 2차 제출 마감", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e85dcdc8718ea3" }],
+  "2026-06-13": [{ "time": "종일", "cat": "external", "title": "🚗 RRS 시승행사 (Experience Week)", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e8769389f5eb83", "detail": "2026-06-13~14 (토~일) · 주력 RRS · 1주차 Early-bird 모객 (모객리스트 6/10 마감)" }],
+  "2026-06-14": [{ "time": "종일", "cat": "external", "title": "🚗 RRS 시승행사 (Experience Week) 2일차", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e8769389f5eb83" }],
+  "2026-06-17": [{ "time": "16:00-17:30", "cat": "meeting", "title": "⭐⭐⭐ FY27 Q1 5P 미팅 — 일산(KCC) 대면 ★박 지점장 직접★", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e7265bad02cf06", "detail": "<strong>📅 2026-06-17 (수) 16:00 ~ 17:30 · 대면</strong><br>발신: 김윤민 (YunMin Kim, ykim2@jaguarlandrover.com / JLR Korea)<br><br><strong>자료 회신 기한: 6/12(금) 15:00</strong> (양식 배포 6/5 15시)<br>평가 항목: 자료 작성·데이터 신뢰성·판매 운영 계획 수립·이행 여부·미팅 진행 역량 종합 평가<br>해약 관련 평가 항목은 미팅 당일 안내<br><br>일정 연기 불가 (타 리테일러 스왑 또는 6/11~12 당겨서만 가능)<br>타사: HS 6/15, AJU 6/15, WB·HY·EN·JL 6/16, CH 6/17 14시" }],
+  "2026-06-20": [{ "time": "종일", "cat": "external", "title": "🎟️ SV EVENT (포르쉐클럽 초청) · 서초 메인·전 지점 협조", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e865a6c9232099", "detail": "<strong>📅 2026-06-20 (토) · 서초전시장 메인</strong><br>발신: 송원규 (운영기획, swk@kcc.co.kr)<br>SV Zone 활성화 행사(분기 2~3회 예정) · 포르쉐클럽 운영진·정회원 15팀 초청<br>전 지점 참여 협조 요청 — 일산 지원/참여 여부 확인 필요" }],
+  "2026-07-01": [{ "time": "08:30", "cat": "training", "title": "🆕 JLRK TV (월간 방영)", "src": "cal", "detail": "캘린더 등록된 매월 첫째 수요일 정기 일정<br>전 리테일러 영업·서비스 직원 대상" }],
+  "2026-07-17": [{ "time": "종일", "cat": "holiday", "title": "제헌절", "src": "gov", "detail": "2026년부터 18년 만에 공휴일 재지정" }],
+  "2026-08-15": [{ "time": "종일", "cat": "holiday", "title": "광복절", "src": "gov" }],
+  "2026-08-17": [{ "time": "종일", "cat": "holiday", "title": "광복절 대체공휴일", "src": "gov", "detail": "8/15(토) → 8/17(월) 대체" }],
+  "2026-09-24": [{ "time": "종일", "cat": "holiday", "title": "추석 연휴 (추석 전날)", "src": "gov" }],
+  "2026-09-25": [{ "time": "종일", "cat": "holiday", "title": "추석", "src": "gov" }],
+  "2026-09-26": [{ "time": "종일", "cat": "holiday", "title": "추석 연휴 (추석 다음날)", "src": "gov" }],
+  "2026-10-03": [{ "time": "종일", "cat": "holiday", "title": "개천절", "src": "gov" }],
+  "2026-10-05": [{ "time": "종일", "cat": "holiday", "title": "개천절 대체공휴일", "src": "gov", "detail": "10/3(토) → 10/5(월) 대체" }],
+  "2026-10-09": [{ "time": "종일", "cat": "holiday", "title": "한글날", "src": "gov" }],
+  "2026-12-25": [{ "time": "종일", "cat": "holiday", "title": "성탄절", "src": "gov" }],
+  "2027-01-01": [{ "time": "종일", "cat": "holiday", "title": "신정", "src": "gov" }],
+};
+
+const businessSpanEvents = [
+  {
+    startDate: '2026-05-09', endDate: '2026-05-10',
+    cat: 'event', title: '디펜더 익스피리언스 위크 시승행사',
+    src: 'jlrk',
+    detail: '발신: 유나현 매니저<br>FY26/27 Q1 DEFENDER EXPERIENCE WEEK<br>주력: 디펜더<br>중간 보고: 활동 61 / 시승 14 / 계약 9'
+  },
+  {
+    startDate: '2026-05-12', endDate: '2026-05-14',
+    cat: 'training', title: '⭐⭐ JLR Sales/Service Manager Professional 교육',
+    src: 'jlrk',
+    detail: '<strong>JLR Sales/Service Manager Professional 교육</strong><br>5/12~14, 매일 09:00~17:00<br>장소: <strong>L&D Centre</strong> (분당구 황새울로240번길 12)<br>과목코드: CDML00745 / CD4L00738<br>복장: Modern Luxury 룩 / 비즈니스 캐주얼<br><br>Day 1: BUILDING A HIGH PERFORMING TEAM<br>Day 2: BUILDING A HIGH PERFORMING TEAM<br>Day 3: DRIVING SUCCESS THROUGH EFFECTIVE MANAGEMENT'
+  }
+];
+
+// ===== localStorage 사용자 추가 일정 =====
+const STORAGE_KEY = 'gtpark_dashboard_user_events_v4';
+let userEvents = loadUserEvents();
+
+function loadUserEvents() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { business: {}, personal: {}, businessSpans: [], personalSpans: [] };
+    const data = JSON.parse(raw);
+    return {
+      business: data.business || {},
+      personal: data.personal || {},
+      businessSpans: data.businessSpans || [],
+      personalSpans: data.personalSpans || []
+    };
+  } catch(e) {
+    console.error('Failed to load user events:', e);
+    return { business: {}, personal: {}, businessSpans: [], personalSpans: [] };
+  }
+}
+
+function saveUserEvents() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userEvents));
+  } catch(e) {
+    showToast('⚠️ 저장 실패: 브라우저 저장 공간이 부족합니다');
+  }
+}
+
+// ===== 통합 이벤트 조회 (기본 + GAS 라이브 + 사용자) =====
+function getMergedEvents(tab) {
+  const result = {};
+  if (tab === 'business' || tab === 'all') {
+    // GAS에서 받아온 라이브 캘린더가 있으면 'cal' 출처 일정을 모두 대체
+    if (calendarFromGas) {
+      // 기본 데이터 중 'cal' 출처가 아닌 것만 사용 (메일 데이터)
+      Object.entries(businessEvents).forEach(([k, v]) => {
+        const filtered = v.filter(e => e.src !== 'cal');
+        if (filtered.length) result[k] = [...(result[k] || []), ...filtered];
+      });
+      // GAS 캘린더 데이터 추가
+      Object.entries(calendarFromGas.single).forEach(([k, v]) => {
+        result[k] = [...(result[k] || []), ...v];
+      });
+    } else {
+      // GAS 데이터 없으면 기본값 그대로
+      Object.entries(businessEvents).forEach(([k, v]) => {
+        result[k] = [...(result[k] || []), ...v];
+      });
+    }
+    // 사용자 추가 일정
+    Object.entries(userEvents.business).forEach(([k, v]) => {
+      result[k] = [...(result[k] || []), ...v];
+    });
+  }
+  if (tab === 'personal' || tab === 'all') {
+    Object.entries(userEvents.personal).forEach(([k, v]) => {
+      result[k] = [...(result[k] || []), ...v];
+    });
+  }
+  return result;
+}
+
+function getMergedSpans(tab) {
+  let result = [];
+  if (tab === 'business' || tab === 'all') {
+    if (calendarFromGas) {
+      // 기본 spans 중 'cal' 출처가 아닌 것만
+      result = [...result, ...businessSpanEvents.filter(e => e.src !== 'cal')];
+      // GAS 캘린더 spans 추가
+      result = [...result, ...calendarFromGas.spans];
+    } else {
+      result = [...result, ...businessSpanEvents];
+    }
+    result = [...result, ...userEvents.businessSpans];
+  }
+  if (tab === 'personal' || tab === 'all') {
+    result = [...result, ...userEvents.personalSpans];
+  }
+  return result;
+}
+
+// ===== 상태 =====
+const today = new Date();
+const todayY = today.getFullYear(), todayM = today.getMonth()+1, todayD = today.getDate();
+// 🆕 v16: 페이지 열 때 항상 "오늘"이 속한 연·월로 자동 진입 (월 하드코딩 제거)
+let currentYear = todayY, currentMonth = todayM, selectedDate = null;
+let currentTab = 'business';
+
+function getKey(y,m,d){ return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function parseDate(key){ const [y,m,d] = key.split('-').map(Number); return new Date(y, m-1, d); }
+function dateDiff(a, b){ return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+
+function getActiveFilters(){
+  const f = {
+    sales: document.getElementById('filter-sales').checked,
+    meeting: document.getElementById('filter-event').checked,
+    event: document.getElementById('filter-event').checked,
+    external: document.getElementById('filter-event').checked,
+    training: document.getElementById('filter-event').checked
+  };
+  // 개인 카테고리는 항상 표시 (필터 없음)
+  f.personal = true; f.health = true; f.family = true; f.hobby = true; f.etc = true;
+  f.holiday = true; // 🆕 v19: 공휴일은 항상 표시
+  return f;
+}
+function filterEvents(list){ const f = getActiveFilters(); return list.filter(e => f[e.cat] !== false); }
+function sortEvents(list){
+  const priority = { meeting:0, training:0, event:1, external:1, sales:2, family:2, health:2, hobby:2, personal:2, etc:3, duty:4, daehyu:5, ps:6 };
+  return [...list].sort((a,b) => (priority[a.cat]??9) - (priority[b.cat]??9));
+}
+
+// ===== 탭 전환 =====
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+  // 개인 탭에서는 업무 필터 숨김
+  document.getElementById('filter-row-business').style.display = (tab === 'personal') ? 'none' : 'flex';
+  renderCalendar();
+}
+
+function updateTabCounts() {
+  const countBus = countMonthEvents('business');
+  const countPer = countMonthEvents('personal');
+  const countAll = countBus + countPer;
+  document.getElementById('tab-count-business').textContent = countBus;
+  document.getElementById('tab-count-personal').textContent = countPer;
+  document.getElementById('tab-count-all').textContent = countAll;
+}
+
+function countMonthEvents(tab) {
+  const ev = getMergedEvents(tab);
+  let cnt = 0;
+  Object.keys(ev).forEach(k => {
+    const [y, m] = k.split('-').map(Number);
+    if (y === currentYear && m === currentMonth) {
+      cnt += filterEvents(ev[k]).length;
+    }
+  });
+  const spans = getMergedSpans(tab);
+  spans.forEach(ev => {
+    const [y, m] = ev.startDate.split('-').map(Number);
+    if (y === currentYear && m === currentMonth) cnt++;
+  });
+  return cnt;
+}
+
+// ===== 렌더링 =====
+function renderWeekdays(){
+  const row = document.getElementById('weekday-row');
+  const days = ['일','월','화','수','목','금','토'];
+  row.innerHTML = days.map((d,i)=>`<div class="weekday ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
+}
+
+function renderCalendar(){
+  const root = document.getElementById('calendar-grid');
+  document.getElementById('cal-title').textContent = `${currentYear}년 ${currentMonth}월`;
+
+  const firstDay = new Date(currentYear, currentMonth-1, 1).getDay();
+  const lastDate = new Date(currentYear, currentMonth, 0).getDate();
+  const prevLastDate = new Date(currentYear, currentMonth-1, 0).getDate();
+  const f = getActiveFilters();
+  const events = getMergedEvents(currentTab);
+  const spans = getMergedSpans(currentTab);
+
+  let totalEvents = 0;
+  let html = '';
+  const totalCells = firstDay + lastDate;
+  const numWeeks = Math.ceil(totalCells / 7);
+
+  for(let w = 0; w < numWeeks; w++){
+    let weekHtml = '<div class="cal-week">';
+    const cellDates = [];
+
+    for(let i = 0; i < 7; i++){
+      const cellIdx = w * 7 + i;
+      let cellHtml = '';
+
+      if(cellIdx < firstDay){
+        cellHtml = `<div class="day-cell empty"><span class="day-num muted">${prevLastDate - firstDay + cellIdx + 1}</span></div>`;
+        cellDates.push(null);
+      } else if(cellIdx >= firstDay + lastDate){
+        cellHtml = `<div class="day-cell empty"><span class="day-num muted">${cellIdx - firstDay - lastDate + 1}</span></div>`;
+        cellDates.push(null);
+      } else {
+        const d = cellIdx - firstDay + 1;
+        const dow = i;
+        const key = getKey(currentYear, currentMonth, d);
+        cellDates.push(key);
+        const allList = events[key] || [];
+        const filtered = filterEvents(allList);
+        const sorted = sortEvents(filtered);
+        totalEvents += filtered.length;
+
+        const isToday = (currentYear===todayY && currentMonth===todayM && d===todayD);
+        const isSel = selectedDate === key;
+        const cls = `day-cell ${isToday?'today':''} ${isSel?'selected':''}`;
+        const numCls = `day-num ${dow===0?'sun':dow===6?'sat':''}`;
+        const count = filtered.length>0 ? `<span class="day-count">${filtered.length}</span>` : '';
+
+        const MAX = 3;
+        const visible = sorted.slice(0, MAX);
+        const remaining = sorted.length - MAX;
+        const eventsHtml = visible.map(e => {
+          const c = CATS[e.cat] || CATS.etc;
+          const shortTitle = c.short(e.title);
+          return `<div class="cell-event" style="background:${c.bg}; color:${c.color}; border-left-color:${c.color};" title="${e.title.replace(/"/g,'&quot;')}">${shortTitle}</div>`;
+        }).join('');
+        const moreHtml = remaining > 0 ? `<div class="cell-more">+${remaining}건</div>` : '';
+
+        cellHtml = `<div class="${cls}" onclick="selectDate('${key}')">
+          <div class="day-head"><span class="${numCls}">${d}</span>${count}</div>
+          <div class="cell-events">${eventsHtml}${moreHtml}</div>
+        </div>`;
+      }
+      weekHtml += cellHtml;
+    }
+
+    const spanBars = computeSpanBarsForWeek(cellDates, f, spans);
+    spanBars.forEach(bar => { weekHtml += bar; });
+    weekHtml += '</div>';
+    html += weekHtml;
+  }
+
+  root.innerHTML = html;
+  document.getElementById('cal-summary').textContent = `총 ${totalEvents}건`;
+
+  updateTabCounts();
+  renderEventList();
+  renderUpcoming();
+}
+
+function computeSpanBarsForWeek(cellDates, filters, spans){
+  const bars = [];
+  const validCells = cellDates.map((k, i) => k ? {idx: i, key: k} : null).filter(Boolean);
+  if(validCells.length === 0) return bars;
+
+  const weekStart = validCells[0].key;
+  const weekEnd = validCells[validCells.length - 1].key;
+
+  spans.forEach(ev => {
+    if(filters[ev.cat] === false) return;
+    if(ev.endDate < weekStart || ev.startDate > weekEnd) return;
+
+    const startKey = ev.startDate < weekStart ? weekStart : ev.startDate;
+    const endKey = ev.endDate > weekEnd ? weekEnd : ev.endDate;
+    const startIdx = cellDates.findIndex(k => k === startKey);
+    const endIdx = cellDates.findIndex(k => k === endKey);
+    if(startIdx === -1 || endIdx === -1) return;
+
+    const span = endIdx - startIdx + 1;
+    const c = CATS[ev.cat] || CATS.etc;
+    const continuesLeft = ev.startDate < weekStart;
+    const continuesRight = ev.endDate > weekEnd;
+    const leftPct = (startIdx / 7) * 100;
+    const widthPct = (span / 7) * 100;
+    const titleText = (continuesLeft ? '◀ ' : '') + ev.title + (continuesRight ? ' ▶' : '');
+    const titleTextEsc = ev.title.replace(/"/g,'&quot;');
+    const cls = ['span-bar'];
+    if(continuesLeft) cls.push('continues-left');
+    if(continuesRight) cls.push('continues-right');
+
+    bars.push(`<div class="${cls.join(' ')}" 
+      style="left: calc(${leftPct}% + ${startIdx * 3 / 7}px + 6px);
+             width: calc(${widthPct}% - 12px);
+             top: 30px;
+             background: ${c.bg}; color: ${c.color}; border-left-color: ${c.color};"
+      onclick="selectDate('${ev.startDate}'); event.stopPropagation();"
+      title="${titleTextEsc} (${ev.startDate} ~ ${ev.endDate})"
+    >${titleText}</div>`);
+  });
+
+  return bars;
+}
+
+function selectDate(key){
+  selectedDate = (selectedDate === key) ? null : key;
+  // 선택한 날짜를 입력 폼에 자동 채움
+  if(selectedDate) document.getElementById('input-date').value = selectedDate;
+  renderCalendar();
+}
+function showAll(){ selectedDate = null; renderCalendar(); }
+
+function renderEventItem(e, withDate){
+  const c = CATS[e.cat] || CATS.etc;
+  const dateLabel = withDate ? `<span style="color:var(--text-tertiary);">${parseInt(e.date.split('-')[1])}/${parseInt(e.date.split('-')[2])} </span>· ` : '';
+  let srcBadge = '';
+  if (e.src === 'cal') srcBadge = `<span class="src-badge" style="background:#E1F5EE;color:#085041;">캘린더</span>`;
+  else if (e.src === 'cal-live') srcBadge = `<span class="src-badge" style="background:#10B981;color:white;">🔄 라이브</span>`;
+  else if (e.src === 'jlrk') srcBadge = `<span class="jlrk-badge">JLRK</span>`;
+  else if (e.src === 'user') srcBadge = `<span class="user-badge">내가 추가</span>`;
+  else srcBadge = `<span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span>`;
+
+  const detailHtml = e.detail ? `<div class="event-detail">${e.detail}</div>` : '';
+  const priorityCls = (e.cat === 'meeting' || e.cat === 'training' || (e.src === 'jlrk' && e.cat !== 'duty')) ? 'priority' : '';
+  const deleteBtn = (e.src === 'user' && e.userId)
+    ? `<button class="delete-btn" onclick="deleteUserEvent('${e.userId}'); event.stopPropagation();" title="이 일정 삭제">✕</button>`
+    : '';
+
+  return `<div class="event-item ${priorityCls}" style="border-left-color:${c.color};${e.url ? 'cursor:pointer;' : ''}" ${e.url ? `onclick="window.open('${e.url}','_blank','noopener')" title="클릭하면 해당 메일이 열립니다"` : ''}>
+    ${deleteBtn}
+    <div class="event-time">${dateLabel}${e.time} · <span style="color:${c.color};font-weight:500;">${c.label}</span> ${srcBadge}</div>
+    <div class="event-title">${e.title}${e.url ? ' <span style="font-size:11px;color:#0C447C;">↗</span>' : ''}</div>
+    ${detailHtml}
+  </div>`;
+}
+
+function renderEventList(){
+  const box = document.getElementById('event-list');
+  const title = document.getElementById('list-title');
+  const events = getMergedEvents(currentTab);
+  const spans = getMergedSpans(currentTab);
+
+  let list = [];
+  if(selectedDate){
+    const [y,m,d] = selectedDate.split('-').map(Number);
+    const all = events[selectedDate] || [];
+    list = sortEvents(all).map(e => ({...e, date: selectedDate}));
+    spans.forEach(ev => {
+      if(selectedDate >= ev.startDate && selectedDate <= ev.endDate){
+        const totalDays = dateDiff(ev.startDate, ev.endDate) + 1;
+        const dayN = dateDiff(ev.startDate, selectedDate) + 1;
+        list.unshift({
+          time: `${dayN}/${totalDays}일차`,
+          cat: ev.cat,
+          title: ev.title + (totalDays > 1 ? ` (${ev.startDate.slice(5)} ~ ${ev.endDate.slice(5)})` : ''),
+          src: ev.src, detail: ev.detail, date: selectedDate,
+          userId: ev.userId
+        });
+      }
+    });
+    title.textContent = `${m}월 ${d}일 (${list.length}건)`;
+  } else {
+    let cnt = 0;
+    Object.keys(events).filter(k=>{
+      const [y,m] = k.split('-').map(Number);
+      return y===currentYear && m===currentMonth;
+    }).sort().forEach(k=>{
+      sortEvents(events[k]).forEach(e => { list.push({...e, date: k}); cnt++; });
+    });
+    spans.forEach(ev => {
+      const [y,m] = ev.startDate.split('-').map(Number);
+      if(y===currentYear && m===currentMonth){
+        list.push({
+          time: `${ev.startDate.slice(5)} ~ ${ev.endDate.slice(5)}`,
+          cat: ev.cat, title: ev.title, src: ev.src, detail: ev.detail,
+          date: ev.startDate, userId: ev.userId
+        });
+        cnt++;
+      }
+    });
+    const tabLabel = currentTab === 'business' ? '업무' : currentTab === 'personal' ? '개인' : '전체';
+    title.textContent = `${currentMonth}월 ${tabLabel} (${cnt}건)`;
+  }
+
+  if(list.length === 0){
+    box.innerHTML = `<div class="empty-state">📭 등록된 일정이 없습니다<br><span style="font-size:11px;">하단 폼에서 새 일정을 추가하세요</span></div>`;
+    return;
+  }
+  box.innerHTML = list.map(e => renderEventItem(e, !selectedDate)).join('');
+}
+
+function renderUpcoming(){
+  const box = document.getElementById('upcoming-list');
+  const events = getMergedEvents(currentTab);
+  const spans = getMergedSpans(currentTab);
+  const upcoming = [];
+
+  Object.keys(events).sort().forEach(k=>{
+    const dt = parseDate(k);
+    if(dt >= new Date(todayY, todayM-1, todayD)){
+      events[k].forEach(e => {
+        if(e.cat !== 'duty' && e.cat !== 'ps' && e.cat !== 'daehyu' && e.cat !== 'mail' && e.cat !== 'holiday'){
+          upcoming.push({...e, date: k});
+        }
+      });
+    }
+  });
+  spans.forEach(ev => {
+    if(parseDate(ev.endDate) >= new Date(todayY, todayM-1, todayD)){
+      upcoming.push({
+        date: ev.startDate, cat: ev.cat,
+        title: ev.title + ` (${ev.startDate.slice(5)}~${ev.endDate.slice(5)})`
+      });
+    }
+  });
+  upcoming.sort((a,b) => a.date.localeCompare(b.date));
+
+  if(upcoming.length === 0){
+    box.innerHTML = '<span style="color: var(--text-secondary);">예정된 핵심 일정이 없습니다.</span>';
+    return;
+  }
+  box.innerHTML = upcoming.slice(0,12).map(e=>{
+    const c = CATS[e.cat] || CATS.etc;
+    const [y,m,d] = e.date.split('-');
+    return `<div class="upcoming-row">
+      <span style="min-width:48px; color:${c.color}; font-weight:500;">${parseInt(m)}/${parseInt(d)}</span>
+      <span class="upcoming-cat" style="background:${c.bg}; color:${c.color};">${c.label}</span>
+      <span style="flex:1;">${e.title}</span>
+    </div>`;
+  }).join('');
+}
+
+// ===== 일정 추가 =====
+function addEvent() {
+  const date = document.getElementById('input-date').value;
+  let time = document.getElementById('input-time').value.trim();
+  const title = document.getElementById('input-title').value.trim();
+  const detail = document.getElementById('input-detail').value.trim();
+  const endDate = document.getElementById('input-end-date').value;
+  const tabChoice = document.getElementById('input-tab').value;  // auto / business / personal
+
+  if (!date) { showToast('⚠️ 날짜를 선택해주세요'); return; }
+  if (!title) { showToast('⚠️ 일정 내용을 입력해주세요'); document.getElementById('input-title').focus(); return; }
+
+  // 시간이 비어 있으면 제목/상세에서 자동 추출
+  if (!time) {
+    const extracted = extractTimeFromText(title) || extractTimeFromText(detail);
+    if (extracted) time = extracted;
+  }
+  if (!time) time = '종일';
+
+  // 카테고리 분류
+  let cat = classifyEvent(title, detail);
+  
+  // 사용자가 「업무」/「개인」을 명시적으로 선택한 경우 카테고리 보정
+  const personalCats = ['personal', 'family', 'health', 'hobby', 'etc'];
+  const businessCats = ['duty', 'ps', 'daehyu', 'sales', 'event', 'meeting', 'training', 'external'];
+
+  let targetTab;
+  if (tabChoice === 'business') {
+    // 업무 강제: 분류된 게 개인 카테고리면 영업으로 보정
+    targetTab = 'business';
+    if (!cat || personalCats.includes(cat)) cat = 'sales';
+  } else if (tabChoice === 'personal') {
+    // 개인 강제: 분류된 게 업무 카테고리면 적절한 개인 카테고리로 보정
+    targetTab = 'personal';
+    if (!cat || businessCats.includes(cat)) {
+      // 제목에서 개인 카테고리 추측
+      const t = title.toLowerCase();
+      if (/병원|건강|운동|진료|검진|치과/.test(t)) cat = 'health';
+      else if (/가족|아내|아이|부모|식사/.test(t)) cat = 'family';
+      else if (/골프|영화|취미|공연|등산/.test(t)) cat = 'hobby';
+      else cat = 'etc';
+    }
+  } else {
+    // 자동 (auto): 분류 결과의 카테고리에 따라 탭 결정
+    if (!cat) cat = 'sales';  // 분류 못 하면 기본값 영업
+    targetTab = personalCats.includes(cat) ? 'personal' : 'business';
+  }
+
+  // 회의/미팅인데 시간이 「종일」이면 경고
+  if (cat === 'meeting' && time === '종일') {
+    if (!confirm('⚠️ 회의/미팅 일정인데 시간이 「종일」로 저장됩니다.\n시간을 명시하지 않고 그대로 저장할까요?\n\n취소를 누르고 시간을 입력하시면 정확한 일정 관리에 도움됩니다.')) {
+      document.getElementById('input-time').focus();
+      return;
+    }
+  }
+
+  const userId = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+  if (endDate && endDate > date) {
+    const spanList = (targetTab === 'personal') ? userEvents.personalSpans : userEvents.businessSpans;
+    spanList.push({
+      userId, startDate: date, endDate, cat, title,
+      src: 'user', detail: detail || ''
+    });
+  } else {
+    const eventMap = userEvents[targetTab];
+    if (!eventMap[date]) eventMap[date] = [];
+    eventMap[date].push({
+      userId, time, cat, title,
+      src: 'user', detail: detail || ''
+    });
+  }
+
+  saveUserEvents();
+
+  document.getElementById('input-title').value = '';
+  document.getElementById('input-detail').value = '';
+  document.getElementById('input-end-date').value = '';
+  document.getElementById('input-time').value = '';
+  document.getElementById('add-preview').classList.remove('show');
+  // 구분 드롭박스는 자동 분류로 리셋
+  document.getElementById('input-tab').value = 'auto';
+
+  if (targetTab !== currentTab && currentTab !== 'all') {
+    switchTab(targetTab);
+  }
+  const [y, m] = date.split('-').map(Number);
+  if (y !== currentYear || m !== currentMonth) {
+    currentYear = y; currentMonth = m;
+    const sel = document.getElementById('month-select');
+    if (sel.querySelector(`option[value="${y}-${m}"]`)) sel.value = `${y}-${m}`;
+  }
+  selectedDate = date;
+  renderCalendar();
+
+  const catLabel = CATS[cat]?.label || '기타';
+  const tabLabel = targetTab === 'business' ? '💼' : '🏠';
+  showToast(`✓ ${tabLabel} [${catLabel}] ${time} · ${title.slice(0, 20)}${title.length > 20 ? '…' : ''} 추가됨`);
+}
+
+// ===== 사용자 일정 삭제 =====
+function deleteUserEvent(userId) {
+  let removed = false;
+  ['business', 'personal'].forEach(tab => {
+    Object.keys(userEvents[tab]).forEach(date => {
+      const before = userEvents[tab][date].length;
+      userEvents[tab][date] = userEvents[tab][date].filter(e => e.userId !== userId);
+      if (userEvents[tab][date].length === 0) delete userEvents[tab][date];
+      if (before !== (userEvents[tab][date]?.length || 0)) removed = true;
+    });
+  });
+  ['businessSpans', 'personalSpans'].forEach(key => {
+    const before = userEvents[key].length;
+    userEvents[key] = userEvents[key].filter(e => e.userId !== userId);
+    if (before !== userEvents[key].length) removed = true;
+  });
+  if (removed) {
+    saveUserEvents();
+    renderCalendar();
+    showToast('🗑️ 일정이 삭제되었습니다');
+  }
+}
+
+function clearAllUserEvents() {
+  if (!confirm('내가 추가한 모든 일정을 삭제하시겠습니까?\n(기본 데이터는 유지됩니다)')) return;
+  userEvents = { business: {}, personal: {}, businessSpans: [], personalSpans: [] };
+  saveUserEvents();
+  renderCalendar();
+  showToast('🗑️ 사용자 일정이 모두 삭제되었습니다');
+}
+
+// ===== JSON 내보내기/가져오기 =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(userEvents, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dashboard_user_events_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 JSON 파일이 다운로드되었습니다');
+}
+
+function importData() {
+  document.getElementById('import-file').click();
+}
+document.getElementById('import-file').addEventListener('change', (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.business || data.personal) {
+        userEvents = {
+          business: data.business || {},
+          personal: data.personal || {},
+          businessSpans: data.businessSpans || [],
+          personalSpans: data.personalSpans || []
+        };
+        saveUserEvents();
+        renderCalendar();
+        showToast('📤 일정을 가져왔습니다');
+      } else {
+        showToast('⚠️ 올바른 형식이 아닙니다');
+      }
+    } catch(err) {
+      showToast('⚠️ 파일을 읽을 수 없습니다');
+    }
+  };
+  reader.readAsText(file);
+});
+
+// ===== 입력 미리보기 (자동 분류 결과) =====
+const inputTitle = document.getElementById('input-title');
+const inputDetail = document.getElementById('input-detail');
+const preview = document.getElementById('add-preview');
+function updatePreview() {
+  const title = inputTitle.value.trim();
+  const timeInput = document.getElementById('input-time').value.trim();
+  const tabChoice = document.getElementById('input-tab').value;
+  if (!title) { preview.classList.remove('show'); return; }
+  
+  let cat = classifyEvent(title, inputDetail.value);
+  const extractedTime = !timeInput ? extractTimeFromText(title) || extractTimeFromText(inputDetail.value) : null;
+
+  // 사용자가 강제 선택한 경우 카테고리 보정 (미리보기용)
+  const personalCats = ['personal', 'family', 'health', 'hobby', 'etc'];
+  const businessCats = ['duty', 'ps', 'daehyu', 'sales', 'event', 'meeting', 'training', 'external'];
+  if (tabChoice === 'business' && (!cat || personalCats.includes(cat))) cat = 'sales';
+  if (tabChoice === 'personal' && (!cat || businessCats.includes(cat))) {
+    const t = title.toLowerCase();
+    if (/병원|건강|운동|진료|검진/.test(t)) cat = 'health';
+    else if (/가족|아내|아이|부모|식사/.test(t)) cat = 'family';
+    else if (/골프|영화|취미|등산/.test(t)) cat = 'hobby';
+    else cat = 'etc';
+  }
+
+  let html = '';
+  if (!cat) {
+    html = `<span style="color:var(--text-tertiary);">자동 분류 대기 중…</span>`;
+  } else {
+    const c = CATS[cat];
+    const tabLabel = personalCats.includes(cat) ? '🏠 개인' : '💼 업무';
+    const forced = tabChoice !== 'auto' ? ' (수동 지정)' : '';
+    html = `${tabLabel}${forced} → <span class="cat-badge" style="background:${c.bg}; color:${c.color};">${c.label}</span>`;
+  }
+  if (extractedTime) {
+    html += ` · <span style="color:var(--accent); font-weight:500;">⏰ ${extractedTime}</span>`;
+  }
+  if (cat === 'meeting' && !timeInput && !extractedTime) {
+    html += ` · <span style="color:#c00;">⚠️ 회의는 시간 명시 권장</span>`;
+  }
+  preview.innerHTML = html;
+  preview.classList.add('show');
+}
+inputTitle.addEventListener('input', updatePreview);
+inputDetail.addEventListener('input', updatePreview);
+document.getElementById('input-time').addEventListener('input', updatePreview);
+document.getElementById('input-tab').addEventListener('change', updatePreview);
+
+// Enter 키로 추가
+inputTitle.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addEvent(); }
+});
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== 이벤트 바인딩 =====
+document.getElementById('month-select').addEventListener('change', e=>{
+  const [y,m] = e.target.value.split('-').map(Number);
+  currentYear = y; currentMonth = m; selectedDate = null;
+  renderCalendar();
+});
+['filter-sales','filter-event'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderCalendar);
+});
+// 🆕 v17: 네이버 캘린더 임베드 접기/펴기
+function toggleNaverCal(){
+  const w = document.getElementById('naver-cal-wrap');
+  const b = document.getElementById('naver-toggle-btn');
+  if(!w || !b) return;
+  if(w.style.display === 'none'){ w.style.display = ''; b.textContent = '접기'; }
+  else { w.style.display = 'none'; b.textContent = '펼치기'; }
+}
+
+// 🆕 v16: 월 선택 드롭다운을 "오늘" 기준으로 자동 생성 (과거 3개월 ~ 미래 12개월)
+//        → 매달·매년 옵션을 사람이 손으로 추가할 필요가 없음
+function buildMonthOptions(){
+  const sel = document.getElementById('month-select');
+  if(!sel) return;
+  sel.innerHTML = '';
+  for(let offset = -3; offset <= 12; offset++){
+    const d = new Date(todayY, (todayM - 1) + offset, 1);
+    const y = d.getFullYear(), m = d.getMonth() + 1;
+    const opt = document.createElement('option');
+    opt.value = `${y}-${m}`;
+    opt.textContent = `${y}년 ${m}월`;
+    if(y === currentYear && m === currentMonth) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+
+function goToday(){
+  currentYear = todayY; currentMonth = todayM;
+  selectedDate = getKey(todayY, todayM, todayD);
+  buildMonthOptions();   // 드롭다운 재생성 + 현재 월 자동 선택
+  renderCalendar();
+}
+
+// 초기 렌더 — 🆕 v16: 페이지 열면 항상 현재 월로 자동 진입
+buildMonthOptions();
+renderWeekdays();
+renderCalendar();
+updateRefreshButtonState();
+// 🆕 v16: 새 일정 추가 폼 날짜 기본값을 '오늘'로 자동 세팅
+(function(){ const el = document.getElementById('input-date'); if(el && !el.value) el.value = getKey(todayY, todayM, todayD); })();
+
+// ═════════════════════════════════════════════════════════════
+// 🔄 자동 동기화 시스템 — 페이지 로드 + 주기적 백그라운드 갱신
+// ═════════════════════════════════════════════════════════════
+const AUTO_SYNC_KEY = 'gtpark_last_auto_sync';
+const AUTO_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5분마다 자동 갱신
+
+// 마지막 동기화 시간 표시 업데이트
+function updateLastSyncDisplay() {
+  const el = document.getElementById('last-sync-display');
+  if (!el) return;
+  const last = localStorage.getItem(AUTO_SYNC_KEY);
+  if (!last) {
+    el.innerHTML = '<span style="color:var(--text-tertiary);">⏸ 아직 동기화 안 됨</span>';
+    return;
+  }
+  const lastDate = new Date(parseInt(last));
+  const now = new Date();
+  const diffMin = Math.floor((now - lastDate) / 60000);
+  let label;
+  if (diffMin < 1) label = '방금 전';
+  else if (diffMin < 60) label = `${diffMin}분 전`;
+  else if (diffMin < 1440) label = `${Math.floor(diffMin/60)}시간 전`;
+  else label = `${Math.floor(diffMin/1440)}일 전`;
+  
+  const timeStr = lastDate.toLocaleString('ko-KR', {
+    month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'
+  });
+  el.innerHTML = `<span style="color:#0a0;">🟢 최근 동기화: ${label}</span> <span style="opacity:0.6;">(${timeStr})</span>`;
+}
+
+// 자동 동기화 실행 (조용히, 토스트 없이)
+async function autoSyncSilent() {
+  // CORS 정책상 로컬 file:// 에서 호출 불가능
+  // 매일 04:30 KST GAS 서버 자동 실행은 정상 작동 중
+  // 페이지 새로고침(F5) 시 캘린더 데이터는 갱신되지 않으며, 시트에서 직접 확인 권장
+  return false;
+}
+
+// 페이지 로드 시 — 자동 동기화 비활성화 (CORS 차단 회피)
+async function initAutoSync() {
+  // 자동 동기화 시도 안 함 — Failed to fetch 에러 발생 방지
+  // 대시보드는 코드에 박힌 정적 데이터만 표시
+  // 매일 04:30 KST 서버 자동 메일 정리는 별도로 작동 중
+  console.log('대시보드 정적 모드 — 매일 04:30 KST 구글 서버에서 자동 갱신 중');
+}
+
+// ═══════════════════════════════════════════════════════════
+// 🔄 시트 동기화 — CORS 우회 방식 (새 탭에서 직접 호출)
+// ═══════════════════════════════════════════════════════════
+const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxQFiHzXOE0Ffbm1xEM9s3EiA6zyeUzmESh5vsNLUlzcYbNA4Pgp6u4JgLmQqHqqRxs/exec';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1FmiR6GZkUTf0kZreZLMFFNTd29A3cwCOMBMFMIg_dM4/edit';
+
+// ═════════════════════════════════════════════════════════════
+// v12 ─ JSONP 기반 자동 머지 새로고침
+// ─────────────────────────────────────────────────────────────
+// CORS 차단 완전 우회: <script> 태그 동적 삽입 = 브라우저가 CORS 적용 안 함.
+// GAS 가 응답을 `callback(JSON)` 형태로 감싸서 보내면, 그게 자바스크립트로 실행돼서
+// 데이터가 콜백 함수에 전달됨.
+//
+// 호출 흐름:
+//   1) 사용자 「🔄 새로고침」 클릭
+//   2) refreshAndSync() → GAS ?action=getschedule&callback=foo&days=30
+//   3) GAS 응답: foo({ok:true, events:[...]})  ← 자바스크립트 그 자체
+//   4) foo() 실행 → mergeAutoEvents(events) → renderCalendar()
+// ═════════════════════════════════════════════════════════════
+
+// (1) 메인 새로고침 함수 — JSONP 호출 (v13: 45초 타임아웃 + 진행 상태)
+function refreshAndSync() {
+  const btn = document.getElementById('refresh-btn');
+  const originalText = btn ? btn.innerHTML : null;
+  if (btn) {
+    btn.innerHTML = '⏳ 스캔 중...';
+    btn.disabled = true;
+  }
+  showToast('🔄 Gmail 7일치 스캔 시작… (~10초 예상)');
+
+  // 🆕 v19: 새로고침 시 네이버 캘린더 iframe도 함께 갱신 (Gmail 성공/실패와 무관)
+  (function(){ const nf = document.getElementById('naver-cal-frame'); if (nf) { const s = nf.src; nf.src = 'about:blank'; setTimeout(()=>{ nf.src = s; }, 60); } })();
+
+  // 고유 콜백 이름 — 동시 호출 충돌 방지
+  const cbName = '_jsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  let scriptEl = null;
+  let timeoutHandle = null;
+  let progressHandles = [];
+  const startTime = Date.now();
+
+  const cleanup = () => {
+    if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+    try { delete window[cbName]; } catch(e) { window[cbName] = undefined; }
+    if (timeoutHandle) clearTimeout(timeoutHandle);
+    progressHandles.forEach(h => clearTimeout(h));
+    progressHandles = [];
+    if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+  };
+
+  // 콜백 함수 등록 — GAS 응답 수신 시 실행
+  window[cbName] = function(data) {
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    cleanup();
+    if (!data || !data.ok) {
+      const errMsg = (data && data.error) ? data.error : '알 수 없는 오류';
+      showToast(`⚠️ GAS 응답 실패 (${elapsed}초): ${errMsg}`);
+      console.error('GAS error:', data);
+      return;
+    }
+    const events = data.events || [];
+    const merged = mergeAutoEvents(events);
+    if (typeof renderCalendar === 'function') renderCalendar();
+    if (typeof updateLastSyncDisplay === 'function') {
+      localStorage.setItem(AUTO_SYNC_KEY, Date.now().toString());
+      updateLastSyncDisplay();
+    }
+    const summary = data.summary || {};
+    const cats = Object.keys(summary).filter(k => summary[k] > 0)
+      .map(k => `${k}:${summary[k]}`).join(' · ');
+    showToast(`✓ ${elapsed}초 · 신규 ${merged.added}건 / 중복스킵 ${merged.skipped}건 · ${cats}`);
+    console.log('[refreshAndSync] events:', events);
+  };
+
+  // 진행 상태 토스트 (10/20/30/40초)
+  progressHandles.push(setTimeout(() => {
+    if (btn && btn.disabled) showToast('⏳ 10초 경과… Gmail 검색 중');
+  }, 10000));
+  progressHandles.push(setTimeout(() => {
+    if (btn && btn.disabled) showToast('⏳ 20초 경과… 메일 본문 파싱 중');
+  }, 20000));
+  progressHandles.push(setTimeout(() => {
+    if (btn && btn.disabled) showToast('⏳ 30초 경과… 거의 다 됐어');
+  }, 30000));
+  progressHandles.push(setTimeout(() => {
+    if (btn && btn.disabled) showToast('⏳ 40초 경과… 첫 호출은 Gmail 권한 승인 때문에 느릴 수 있음');
+  }, 40000));
+
+  // 45초 타임아웃
+  timeoutHandle = setTimeout(() => {
+    cleanup();
+    showToast('⚠️ 45초 타임아웃 — GAS 처리량이 많은 듯. 다시 시도하거나 「📊 시트 열기」로 확인');
+  }, 45000);
+
+  // <script> 태그 삽입 (JSONP)
+  scriptEl = document.createElement('script');
+  scriptEl.src = GAS_WEBAPP_URL +
+    '?action=getschedule' +
+    '&callback=' + encodeURIComponent(cbName) +
+    '&days=7' +  // v14: GAS 30초 한도 회피 위해 7일치만 (30일은 처리 시간 초과)
+    '&t=' + Date.now();  // 캐시 무효화
+  scriptEl.onerror = () => {
+    cleanup();
+    showToast('⚠️ GAS 호출 실패 — getschedule 액션 미배포 또는 네트워크 오류');
+  };
+  document.body.appendChild(scriptEl);
+}
+
+// (2) 머지 함수 — GAS 응답을 businessEvents 객체에 자동 추가
+//     중복 방지: 같은 날짜에 (제목 첫 20자 == OR VIN/뒷6자리 == OR 시간+제목 == ) 이면 skip
+function mergeAutoEvents(events) {
+  let added = 0, skipped = 0;
+  if (!Array.isArray(events)) return { added, skipped };
+
+  events.forEach(ev => {
+    const date = ev.date;
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    if (!businessEvents[date]) businessEvents[date] = [];
+
+    // 중복 검사 — 같은 날 같은 제목 prefix (20자) 가 이미 있으면 skip
+    const titleKey = (ev.title || '').replace(/^[🚗🚙🎓💼📋⏰🎉📦⭐🆕]+\s*/g, '').slice(0, 20);
+    const vin6 = (ev.vin_last6 || '').slice(-6);
+    const existsByTitle = businessEvents[date].some(e =>
+      (e.title || '').replace(/^[🚗🚙🎓💼📋⏰🎉📦⭐🆕]+\s*/g, '').slice(0, 20) === titleKey
+    );
+    const existsByVin = vin6 && businessEvents[date].some(e =>
+      (e.detail || '').includes(vin6) || (e.title || '').includes(vin6)
+    );
+    if (existsByTitle || existsByVin) { skipped++; return; }
+
+    businessEvents[date].push({
+      time: ev.time || '종일',
+      cat: ev.cat || 'event',
+      title: ev.title || '(제목없음)',
+      src: ev.src || 'auto',
+      detail: ev.detail || ''
+    });
+    added++;
+  });
+
+  return { added, skipped };
+}
+
+// (구) syncNow — 후방 호환용 alias. 외부 링크/스크립트가 호출할 경우 대비.
+function syncNow() { return refreshAndSync(); }
+
+function openSheet() {
+  // 구글시트 새 탭에서 열기
+  window.open(SHEET_URL, '_blank');
+}
+
+initAutoSync();
+
+// ═════════════════════════════════════════════════════════════
+// v15 ─ 중요 일정 D-day 카드 (상단 표시)
+// ═════════════════════════════════════════════════════════════
+// 핵심 일정 정의. 매일 자동으로 D-day 카운트다운 갱신.
+// 새 일정 추가는 이 배열만 수정하면 됨.
+const CRITICAL_EVENTS = [
+  { date: '2026-05-29', medal: '🥇', title: '5월 등록마감',          subtitle: '★ 주말제외' },
+  { date: '2026-06-04', medal: '🥈', title: 'GRS=RSAP 일산',         subtitle: 'PwC감사' },
+  { date: '2026-06-12', medal: '🥉', title: 'PEF 평가 일산',         subtitle: '09:30~12:30 ★박지점장 직접' },
+  { date: '2026-06-12', medal: '📝', title: '상반기 인사고과',       subtitle: '12:00 인사평가 최종제출' },
+  { date: '2026-06-17', medal: '🎯', title: '5P 미팅 일산',          subtitle: '16:00 대면 ★박지점장 직접' }
+];
+
+function calculateDDay(dateStr) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const target = new Date(dateStr + 'T00:00:00');
+  target.setHours(0,0,0,0);
+  const diff = Math.round((target - today) / 86400000);
+  if (diff === 0) return { label: 'D-DAY', cls: 'dday-urgent' };
+  if (diff > 0 && diff <= 7) return { label: 'D-' + diff, cls: 'dday-urgent' };
+  if (diff > 0 && diff <= 14) return { label: 'D-' + diff, cls: 'dday-soon' };
+  if (diff > 0) return { label: 'D-' + diff, cls: 'dday-upcoming' };
+  return { label: 'D+' + (-diff), cls: 'dday-past' };
+}
+
+function getKoreanDayOfWeek(dateStr) {
+  const days = ['일','월','화','수','목','금','토'];
+  return days[new Date(dateStr + 'T00:00:00').getDay()];
+}
+
+function renderCriticalDDays() {
+  const strip = document.getElementById('critical-dday-strip');
+  if (!strip) return;
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  // 미래 + 오늘 일정만 (D+ 일정은 제외)
+  const upcoming = CRITICAL_EVENTS.filter(e => {
+    const t = new Date(e.date + 'T00:00:00');
+    return t >= today;
+  }).sort((a,b) => a.date.localeCompare(b.date));
+  if (upcoming.length === 0) {
+    strip.innerHTML = '';
+    return;
+  }
+  strip.innerHTML = upcoming.slice(0, 6).map(e => {
+    const dd = calculateDDay(e.date);
+    const md = e.date.slice(5).replace('-','-');  // 06-12 그대로
+    const dow = getKoreanDayOfWeek(e.date);
+    return '<div class="d-day-card ' + dd.cls + '" onclick="selectDate(\'' + e.date + '\');" title="' + e.title + ' — 클릭하면 해당 날짜로 이동">' +
+           '<div class="dd-title">' + (e.medal || '⭐') + ' ' + e.title + '</div>' +
+           '<div class="dd-dday">' + dd.label + '</div>' +
+           '<div class="dd-subtitle">' + md + ' (' + dow + ') ' + (e.subtitle || '') + '</div>' +
+           '</div>';
+  }).join('');
+}
+
+// 🆕 v21: 제출 마감 일정 (메일에서 추출) — 날짜·D-day 강력 검수 완료
+const SUBMIT_DEADLINES = [
+  { date:'2026-06-04', time:'오전 11시', title:'5월 법인카드 사용내역 회신', who:'재경 조수정', url:'https://mail.google.com/mail/u/0/#all/19e85dcdcfc66838' },
+  { date:'2026-06-09', time:'퇴근 전', title:'6월 모객현황 1차 제출', who:'JLRK 강성우', url:'https://mail.google.com/mail/u/0/#all/19e85dcdc8718ea3' },
+  { date:'2026-06-10', time:'COB(업무종료)', title:'6월 시승행사 모객리스트 회신', who:'운영기획 김관우', url:'https://mail.google.com/mail/u/0/#all/19e82170e1372248' },
+  { date:'2026-06-12', time:'12:00', title:'⭐ 상반기 인사평가 최종 제출 (2차 평가)', who:'경영지원 이승열', url:'https://mail.google.com/mail/u/0/#all/19e85ece1b828d12' },
+  { date:'2026-06-12', time:'15:00', title:'⭐ FY27 Q1 5P 미팅 자료 회신', who:'JLRK 김윤민', url:'https://mail.google.com/mail/u/0/#all/19e7265bad02cf06' },
+  { date:'2026-06-12', time:'퇴근 전', title:'6월 모객현황 2차 제출', who:'JLRK 강성우', url:'https://mail.google.com/mail/u/0/#all/19e85dcdc8718ea3' }
+];
+
+function renderSubmitDeadlines(){
+  const box = document.getElementById('submit-deadline-list');
+  if(!box) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const items = SUBMIT_DEADLINES
+    .filter(e => { const t = new Date(e.date+'T00:00:00'); t.setHours(0,0,0,0); return t >= today; })
+    .sort((a,b) => a.date.localeCompare(b.date));
+  if(items.length === 0){
+    box.innerHTML = '<div class="empty-state" style="padding:14px;">📭 예정된 제출 마감이 없습니다</div>';
+    return;
+  }
+  box.innerHTML = items.map(e => {
+    const dd = calculateDDay(e.date);
+    const dow = getKoreanDayOfWeek(e.date);
+    const md = parseInt(e.date.split('-')[1]) + '월 ' + parseInt(e.date.split('-')[2]) + '일';
+    const ddColor = dd.cls === 'dday-urgent' ? '#DC2626' : dd.cls === 'dday-soon' ? '#D97706' : '#2563EB';
+    return '<div class="event-item" style="border-left:4px solid ' + ddColor + '; cursor:pointer; background:white;" onclick="window.open(\'' + e.url + '\',\'_blank\',\'noopener\')" title="클릭하면 해당 메일이 열립니다">' +
+      '<div class="event-time"><strong style="color:' + ddColor + '; font-size:13px;">' + dd.label + '</strong> · ' + md + '(' + dow + ') ' + e.time + '까지 제출</div>' +
+      '<div class="event-title">' + e.title + ' <span style="font-size:11px;color:var(--text-tertiary);">— ' + e.who + '</span> <span style="font-size:11px;color:#0C447C;">↗</span></div>' +
+      '</div>';
+  }).join('');
+}
+
+// 페이지 로드 시 + 매분 자정 체크
+renderCriticalDDays();
+renderSubmitDeadlines();
+// 자정 넘으면 D-day 자동 갱신 (1분 간격)
+setInterval(renderCriticalDDays, 60000);
+setInterval(renderSubmitDeadlines, 60000);
+
+</script>
+
+</body>
+</html>
