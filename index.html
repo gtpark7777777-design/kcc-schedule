@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html lang="ko">
-<head>
+<html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>일산지점 업무일정 대시보드 v29 · 현재 월 자동 진입 + D-day 카드</title>
+<title>일산지점 업무일정 대시보드 v41 · 일정→원문메일 다이렉트</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -109,9 +108,17 @@ select { min-width: 160px; cursor: pointer; }
 .filter-hint { color: var(--text-tertiary); margin-left: 6px; }
 
 .layout {
-  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px;
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 16px; align-items: start;
 }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.side-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; position: sticky; top: 12px; }
+.side-col .upcoming { margin-top: 0; }
+.side-upcoming #upcoming-list { max-height: 340px; overflow-y: auto; }
+.upcoming-row:hover { background: var(--bg-secondary); border-radius: 6px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .side-col { position: static; }
+  .side-upcoming #upcoming-list { max-height: none; }
+}
 .card {
   background: var(--bg-primary);
   border: 0.5px solid var(--border-light);
@@ -384,9 +391,9 @@ select { min-width: 160px; cursor: pointer; }
       <p class="sub">KCC오토모빌 일산 · 박기택 지점장</p>
     </div>
     <div class="controls">
-      <select id="month-select"><!-- 🆕 v16: 옵션은 buildMonthOptions()가 '오늘' 기준으로 자동 생성 --></select>
+      <select id="month-select"><option value="2026-5">2026년 5월</option><option value="2026-6">2026년 6월</option><option value="2026-7">2026년 7월</option><option value="2026-8">2026년 8월</option><option value="2026-9">2026년 9월</option><option value="2026-10">2026년 10월</option><option value="2026-11">2026년 11월</option><option value="2026-12">2026년 12월</option><option value="2027-1">2027년 1월</option><option value="2027-2">2027년 2월</option><option value="2027-3">2027년 3월</option><option value="2027-4">2027년 4월</option><option value="2027-5">2027년 5월</option><option value="2027-6">2027년 6월</option><option value="2027-7">2027년 7월</option><option value="2027-8">2027년 8월</option></select>
       <button onclick="goToday()">오늘</button>
-      <button id="refresh-btn" onclick="refreshAndSync()" title="Gmail·시트 동기화 + 캘린더 새로고침 (1버튼 통합)" style="background:#0f9d58; color:white;">🔄 새로고침</button>
+      <button id="refresh-btn" onclick="refreshAndSync()" title="구글 캘린더 최신 데이터 가져오기" style="background: rgb(15, 157, 88); color: white; opacity: 1;">🔄 새로고침</button>
       <button onclick="openSheet()" title="구글시트 열기" style="background:#1a73e8; color:white;">📊 시트 열기</button>
     </div>
   </div>
@@ -420,38 +427,289 @@ select { min-width: 160px; cursor: pointer; }
   <!-- 탭 -->
   <div class="tabs">
     <button class="tab active" data-tab="business" onclick="switchTab('business')">
-      💼 업무일정 <span class="badge" id="tab-count-business">0</span>
+      💼 업무일정 <span class="badge" id="tab-count-business">138</span>
     </button>
     <button class="tab" data-tab="personal" onclick="switchTab('personal')">
       🏠 개인일정 <span class="badge" id="tab-count-personal">0</span>
     </button>
     <button class="tab" data-tab="all" onclick="switchTab('all')">
-      📅 전체 보기 <span class="badge" id="tab-count-all">0</span>
+      📅 전체 보기 <span class="badge" id="tab-count-all">138</span>
     </button>
   </div>
 
   <div class="filter-row" id="filter-row-business">
-    <label><input type="checkbox" id="filter-sales" checked> 영업/출고</label>
-    <label><input type="checkbox" id="filter-event" checked> 이벤트/외부/교육</label>
+    <label><input type="checkbox" id="filter-sales" checked=""> 영업/출고</label>
+    <label><input type="checkbox" id="filter-event" checked=""> 이벤트/외부/교육</label>
     <span class="filter-hint">체크 해제 시 달력에서 숨김</span>
   </div>
 
   <div class="layout">
     <div class="card">
       <div class="card-header">
-        <span class="card-title" id="cal-title">불러오는 중…</span>
-        <span class="card-summary" id="cal-summary">총 0건</span>
+        <span class="card-title" id="cal-title">2026년 8월</span>
+        <span class="card-summary" id="cal-summary">총 137건</span>
       </div>
-      <div class="weekday-row" id="weekday-row"></div>
-      <div id="calendar-grid"></div>
+      <div class="weekday-row" id="weekday-row"><div class="weekday sun">일</div><div class="weekday ">월</div><div class="weekday ">화</div><div class="weekday ">수</div><div class="weekday ">목</div><div class="weekday ">금</div><div class="weekday sat">토</div></div>
+      <div id="calendar-grid"><div class="cal-week"><div class="day-cell empty"><span class="day-num muted">26</span></div><div class="day-cell empty"><span class="day-num muted">27</span></div><div class="day-cell empty"><span class="day-num muted">28</span></div><div class="day-cell empty"><span class="day-num muted">29</span></div><div class="day-cell empty"><span class="day-num muted">30</span></div><div class="day-cell empty"><span class="day-num muted">31</span></div><div class="day-cell  " onclick="selectDate('2026-08-01')">
+          <div class="day-head"><span class="day-num sat">1</span></div>
+          <div class="cell-events"></div>
+        </div></div><div class="cal-week"><div class="day-cell  " onclick="selectDate('2026-08-02')">
+          <div class="day-head"><span class="day-num sun">2</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-03')">
+          <div class="day-head"><span class="day-num ">3</span><span class="day-count">24</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] 시승차 계정 변경 요청의 건">[행사] 시승차 계정 변경 요청의</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] FY27 Q2 8월 시승행사 모객 현황 확인 요청의 건">[행사] FY27 Q2 8월 시승</div><div class="cell-event" style="background:#E6F1FB; color:#185FA5; border-left-color:#185FA5;" title="[마감] SC계약 및 출고 현황 보고_2026년 7월 31일 마감 기준 / 재발송">[마감] SC계약 및 출고 현황 </div><div class="cell-more">+21건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-04')">
+          <div class="day-head"><span class="day-num ">4</span><span class="day-count">19</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] 7월 시승행사 출고리스트 확인 요청의 건">[행사] 7월 시승행사 출고리스트</div><div class="cell-event" style="background:#E6F1FB; color:#185FA5; border-left-color:#185FA5;" title="[마감] 2026년 7월 판매가이드 - 지급 근거 자료 회신 요청의 건">[마감] 2026년 7월 판매가이</div><div class="cell-event" style="background:#E6F1FB; color:#185FA5; border-left-color:#185FA5;" title="[마감] FY27 Q2 7월 KCC오토모빌_RPTK 액션3(SALES FCST) + 8/9월 지점별 액션 리스트">[마감] FY27 Q2 7월 KC</div><div class="cell-more">+16건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-05')">
+          <div class="day-head"><span class="day-num ">5</span><span class="day-count">27</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#CFFAFE; color:#0891B2; border-left-color:#0891B2;" title="🎓 FY27 Q2 Special Vehicle 교육 &amp; VRM 평가 (Date Saver)">🎓 FY27 Q2 Special</div><div class="cell-event" style="background:#F3E8FF; color:#7C3AED; border-left-color:#7C3AED;" title="[일정] 2026년 2회차 외벽청소 일정 안내">[일정] 2026년 2회차 외벽청</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] 2026년 7월 FS Winner of The Month 금융 프로모션 우수 성과 전시장 발표">[행사] 2026년 7월 FS W</div><div class="cell-more">+24건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-06')">
+          <div class="day-head"><span class="day-num ">6</span><span class="day-count">20</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#CFFAFE; color:#0891B2; border-left-color:#0891B2;" title="🎓 FY27 Q2 Special Vehicle 교육 &amp; VRM 필기평가 Day2">🎓 FY27 Q2 Special</div><div class="cell-event" style="background:#F3E8FF; color:#7C3AED; border-left-color:#7C3AED;" title="⭐🤝 JLR RPM 강성우 일산 방문 (AI·Dashboard 논의)">⭐🤝 JLR RPM 강성우 일산</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] 10월 생산 예정 고객 주문 회신 (영업지원 이정은)">⏰ [마감] 10월 생산 예정 고</div><div class="cell-more">+17건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-07')">
+          <div class="day-head"><span class="day-num ">7</span><span class="day-count">17</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] 디펜더 디젤 6월 출고정지 차량 증빙 신청 (오전까지)">⏰ [마감] 디펜더 디젤 6월 출</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] 8월 시승행사 모객 현황 2차 제출 (RPM 강성우)">⏰ [마감] 8월 시승행사 모객 </div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] [FRP 업무 안내] FY27 Q2 8월 시승행사 모객 현황 확인 요청의 건">[행사] [FRP 업무 안내] F</div><div class="cell-more">+14건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-08')">
+          <div class="day-head"><span class="day-num sat">8</span><span class="day-count">4</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] [FRP 업무 안내] FY27 Q2 8월 시승행사 모객 현황 확인 요청의 건">[행사] [FRP 업무 안내] F</div><div class="cell-event" style="background:#E6F1FB; color:#185FA5; border-left-color:#185FA5;" title="[이슈] DF - 한정애 인증 오류 건">[이슈] DF - 한정애 인증 오</div><div class="cell-event" style="background:#E6F1FB; color:#0C447C; border-left-color:#0C447C;" title="[교육] 8월 2주차(8/10 - 8/14) 교육자료 배포의 건">[교육] 8월 2주차(8/10 - 8/14) 교육자료 배포의 건</div><div class="cell-more">+1건</div></div>
+        </div><div class="span-bar continues-right" style="left: calc(85.71428571428571% + 2.5714285714285716px + 6px);
+             width: calc(14.285714285714285% - 12px);
+             top: 30px;
+             background: #FAECE7; color: #993C1D; border-left-color: #993C1D;" onclick="selectDate('2026-08-08'); event.stopPropagation();" title="🚗 8월 시승행사 (디펜더 트로피 에디션) (2026-08-08 ~ 2026-08-09)">🚗 8월 시승행사 (디펜더 트로피 에디션) ▶</div></div><div class="cal-week"><div class="day-cell  " onclick="selectDate('2026-08-09')">
+          <div class="day-head"><span class="day-num sun">9</span><span class="day-count">2</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] Q2 Demand Creation 캠페인 신청 종료">⏰ [마감] Q2 Demand C</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] [FRP 업무 안내] FY27 Q2 8월 시승행사 모객 현황 확인 요청의 건">[행사] [FRP 업무 안내] F</div></div>
+        </div><div class="day-cell today selected" onclick="selectDate('2026-08-10')">
+          <div class="day-head"><span class="day-num ">10</span><span class="day-count">19</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#F3E8FF; color:#7C3AED; border-left-color:#7C3AED;" title="[일정] 원주 (송영훈-박재용)  출고일정 변경 재가 부탁드립니다.">[일정] 원주 (송영훈-박재용) </div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] DEFENDER EXPERIENCE 가망고객 1팀 신청 회신">⏰ [마감] DEFENDER EX</div><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="[행사] [운영기획] 8월 시승행사 결과 보고 안내의 건">[행사] [운영기획] 8월 시승행</div><div class="cell-more">+16건</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-11')">
+          <div class="day-head"><span class="day-num ">11</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-12')">
+          <div class="day-head"><span class="day-num ">12</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-13')">
+          <div class="day-head"><span class="day-num ">13</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-14')">
+          <div class="day-head"><span class="day-num ">14</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-15')">
+          <div class="day-head"><span class="day-num sat">15</span><span class="day-count">1</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FEE2E2; color:#DC2626; border-left-color:#DC2626;" title="광복절">광복절</div></div>
+        </div><div class="span-bar continues-left" style="left: calc(0% + 0px + 6px);
+             width: calc(14.285714285714285% - 12px);
+             top: 30px;
+             background: #FAECE7; color: #993C1D; border-left-color: #993C1D;" onclick="selectDate('2026-08-08'); event.stopPropagation();" title="🚗 8월 시승행사 (디펜더 트로피 에디션) (2026-08-08 ~ 2026-08-09)">◀ 🚗 8월 시승행사 (디펜더 트로피 에디션)</div></div><div class="cal-week"><div class="day-cell  " onclick="selectDate('2026-08-16')">
+          <div class="day-head"><span class="day-num sun">16</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-17')">
+          <div class="day-head"><span class="day-num ">17</span><span class="day-count">2</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] Q2 Demand Creation 시승 종료">⏰ [마감] Q2 Demand C</div><div class="cell-event" style="background:#FEE2E2; color:#DC2626; border-left-color:#DC2626;" title="광복절 대체공휴일">광복절 대체공휴일</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-18')">
+          <div class="day-head"><span class="day-num ">18</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-19')">
+          <div class="day-head"><span class="day-num ">19</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-20')">
+          <div class="day-head"><span class="day-num ">20</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-21')">
+          <div class="day-head"><span class="day-num ">21</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-22')">
+          <div class="day-head"><span class="day-num sat">22</span></div>
+          <div class="cell-events"></div>
+        </div></div><div class="cal-week"><div class="day-cell  " onclick="selectDate('2026-08-23')">
+          <div class="day-head"><span class="day-num sun">23</span><span class="day-count">1</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#FAECE7; color:#993C1D; border-left-color:#993C1D;" title="⏰ [마감] Q2 Demand Creation 출고 종료">⏰ [마감] Q2 Demand C</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-24')">
+          <div class="day-head"><span class="day-num ">24</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-25')">
+          <div class="day-head"><span class="day-num ">25</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-26')">
+          <div class="day-head"><span class="day-num ">26</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-27')">
+          <div class="day-head"><span class="day-num ">27</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-28')">
+          <div class="day-head"><span class="day-num ">28</span><span class="day-count">1</span></div>
+          <div class="cell-events"><div class="cell-event" style="background:#CFFAFE; color:#0891B2; border-left-color:#0891B2;" title="🎓 EV 상품 교육 &amp; 9월 성공 전략 미팅 (L&amp;D 센터)">🎓 EV 상품 교육 &amp; 9월 성</div></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-29')">
+          <div class="day-head"><span class="day-num sat">29</span></div>
+          <div class="cell-events"></div>
+        </div></div><div class="cal-week"><div class="day-cell  " onclick="selectDate('2026-08-30')">
+          <div class="day-head"><span class="day-num sun">30</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell  " onclick="selectDate('2026-08-31')">
+          <div class="day-head"><span class="day-num ">31</span></div>
+          <div class="cell-events"></div>
+        </div><div class="day-cell empty"><span class="day-num muted">1</span></div><div class="day-cell empty"><span class="day-num muted">2</span></div><div class="day-cell empty"><span class="day-num muted">3</span></div><div class="day-cell empty"><span class="day-num muted">4</span></div><div class="day-cell empty"><span class="day-num muted">5</span></div></div></div>
     </div>
 
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title" id="list-title">전체</span>
-        <button onclick="showAll()" style="font-size: 12px; padding: 4px 10px;">전체</button>
+    <div class="side-col">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="list-title">8월 10일 (19건)</span>
+          <button onclick="showAll()" style="font-size: 12px; padding: 4px 10px;">전체</button>
+        </div>
+        <div class="event-list" id="event-list"><div class="event-item priority" style="border-left-color:#7C3AED;">
+    
+    <div class="event-time">KCC 권영우 · <span style="color:#7C3AED;font-weight:500;">회의/화상</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[일정] 원주 (송영훈-박재용)  출고일정 변경 재가 부탁드립니다.</div>
+    <div class="event-detail">안녕하세요 원주 권영우 입니다. 출고일정 변경건 발생하여 메일 보내드립니다. 1. 고 객 명 : 박재용 2. 담당 SC : 송영훈 대리 2. 차 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#993C1D;cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19fcff526ff2ee52','_blank','noopener')" title="클릭하면 해당 메일이 열립니다">
+    
+    <div class="event-time">10:00 · <span style="color:#993C1D;font-weight:500;">본사/외부</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">⏰ [마감] DEFENDER EXPERIENCE 가망고객 1팀 신청 회신 <span style="font-size:11px;color:#0C447C;">↗</span></div>
+    <div class="event-detail">9/11~13 행사 · 일산 가망고객 <strong>1팀</strong> 선정 후 8/10(월) 오전 10시까지 회신(허소영 취합, SC 모객 8/9까지)<br>디펜더 미보유 가망고객은 지점 디펜더 차량 지원 필요<br>+ 이날부터 ONE MEMBERSHIP 개편 공식 시행<br>근거: 운영기획 김관우·허소영 2026-08-05</div>
+  </div><div class="event-item " style="border-left-color:#993C1D;">
+    
+    <div class="event-time">어드민 허소영 · <span style="color:#993C1D;font-weight:500;">본사/외부</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[행사] [운영기획] 8월 시승행사 결과 보고 안내의 건</div>
+    <div class="event-detail">안녕하십니까, 일산 세일즈 어드민 허소영입니다. 8월 시승행사 결과보고 일산영업지점 내용 작성하여 파일 공유드립니다. 감사합니다. 허소영 드림. · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#993C1D;">
+    
+    <div class="event-time">운영기획 김관우 · <span style="color:#993C1D;font-weight:500;">본사/외부</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[행사] 8월 시승행사 잔여 기념품 회수 요청의 건</div>
+    <div class="event-detail">안녕하십니까, 운영기획팀 김관우입니다. 기념품 회수 관련 안내드립니다. 각 지점에서 보유하고 계신 잔여 기념품은 추후 행사 운영 및 재고 관리를 · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#185FA5;">
+    
+    <div class="event-time">운영기획 문지훈 · <span style="color:#185FA5;font-weight:500;">영업/출고</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[마감] 영업지점별 KPI 보고_2026년 7월 마감 기준</div>
+    <div class="event-detail">대표님 안녕하세요, 문지훈입니다. 2026년 7월 마감 기준 KCC오토모빌 영업지점별 KPI 보고드립니다. 1. 전월 대비 영업 활동량 증가 - · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#185FA5;">
+    
+    <div class="event-time">JLR 김태형 · <span style="color:#185FA5;font-weight:500;">영업/출고</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[마감] FY27 Q2 8월 메이드 현황 및 W2 Sales FCST 제출 건</div>
+    <div class="event-detail">안녕하세요 지점장님s, 김태형 입니다. 주말 시승행사 준비/시행 하시느라 고생 많으셨습니다. 중복 계약 여부는 금일 오전 모두 확인하여 해당되는 · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#185FA5;">
+    
+    <div class="event-time">JLRK K orea-IT · <span style="color:#185FA5;font-weight:500;">영업/출고</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[이슈] RUP 시스템 장애발생 - 8월 10일 (월)</div>
+    <div class="event-detail">수 신 : JLR Korea 공식 리테일러 RUP Delegated Authorities (권한위임 사용자) 발 신 : JLR Korea Com · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">영업지원 이정은 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[요청] FY27 Q2 계약 취소 사유 및 이탈 유형 분석 관련 7월 자료 제출의 건</div>
+    <div class="event-detail">매니저님, 안녕하세요. KCC오토모빌 영업지원팀 이정은입니다. 말씀 주신 내용들 반영하여 FY27 Q2 7월 계약 취소 사유 및 이탈 유형 분석 · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">JLRK MinPyo Hong · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[교육] &lt;안내&gt; One Membership 공식 론칭</div>
+    <div class="event-detail">안녕하십니까. JLR Korea 홍민표입니다. 내일부로(8월 11일) 개편된 One Membership 프로그램이 공식 론칭될 예정입니다. 본 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">Help Desk · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[참고] 수기리드 생성건 내용 접수의 건</div>
+    <div class="event-detail">안녕하세요 헬프데스크입니다. 요청주신 수기등록 1건 처리 완료되어 안내드립니다. 확인 부탁드립니다. 감사합니다. 2026년 8월 8일 (토) 오 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">영업지원 이정은 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[참고] L460&amp;L461&amp;L663 Brand Survey CRC Report_Jun_고객 피드백 취합_8/18(화)</div>
+    <div class="event-detail">안녕하세요. 영업지원팀 이정은입니다. 아래 목록은 브랜드 웰컴콜 진행 후 고객 추가 피드백 필요 건에 대해 취합 요청을 받은 리스트입니다. 해당 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">JLRK EunJin Lee · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[안내] 방치 영업기회 활성화 캠페인 - KCC</div>
+    <div class="event-detail">안녕하세요 DEI팀 이은진입니다. 영업기회 활성화 캠페인 관련 카카오톡 발송 시 추가 인입된 고객 리스트 송부드립니다. 다시 인입된 고객분들인만 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">JLRK YeJun Lee · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[교육] Recall: Re: [Non Tech] FY27 Q2 전기차 기본 지식 온라인 교육 안내</div>
+    <div class="event-detail">ylee13@jaguarlandrover.com would like to recall the message, "Re: [Non Tech] FY2 · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">JLRK YeJun Lee · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[교육] FY27 Q2 전기차 기본 지식 온라인 교육 안내</div>
+    <div class="event-detail">안녕하세요 지점장님, 전기차 기본 지식 온라인 교육 업데이트 안내드립니다. 1. 기존 Adobe Connect 링크 네트워크가 불안전하여 Tea · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">어드민 허소영 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[요청] 7월 프로모션 증빙 - 디펜더 디젤 6월 출고 정지 차량 이슈 관련 건_8/10(월) 정오까지</div>
+    <div class="event-detail">안녕하십니까, 일산 세일즈 어드민 허소영입니다. 요청하신 주유권 수령증 회신드립니다. 구매는 서초에서 일괄구입하는 것으로 전달받아 구매 영수증은 · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">KCC 문주연 송파지점장 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[요청] 지점 스왑 요청건</div>
+    <div class="event-detail">상무님, 안녕하십니까 송파 지점과 원주 지점 스왑필요 재고 보고드립니다.. 재고 교환 신청 List ( 교환딜러 -&gt; KCC ) NO 지점 딜러 · 상태: 진행</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">KCC 강신규 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[보고] 26년 8월 목표 및 확보 댓수 보고 드립니다(8/10일 기준)</div>
+    <div class="event-detail">상무님. 8월 분당지점 목표 및 확보대수 보고드립니다. 8월 BP 타겟은 36대이며, 최소 30대로 목표 잡고 있습니다. 현재 확보는 15대(D · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">상무 윤승목 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[평가] 타겟조정/인센티브 설명회 참고 자료</div>
+    <div class="event-detail">타켓관련 김태형매니저 메일 참고 우리가 어떤걸 설정하고 갈것인지 깊이 생각해보고 알려줄것 난 95% 기준으로 보는데..... 너무 욕심이 많나? · 상태: 참고</div>
+  </div><div class="event-item " style="border-left-color:#0C447C;">
+    
+    <div class="event-time">JLRK 전보연 · <span style="color:#0C447C;font-weight:500;">메일</span> <span class="src-badge" style="background:#E6F1FB;color:#0C447C;">메일</span></div>
+    <div class="event-title">[공지] 공지 | 입항예정 선박 안내 (CMA CGM INDIANAPOLIS)</div>
+    <div class="event-detail">안녕하세요. 아래 안내드린 INDIANAPOLIS 선박의 입항일이 예상치 못한 추가 지연으로 연기되었습니다. 현재 평택 입항은 10일 ~ 11일 · 상태: 참고</div>
+  </div></div>
       </div>
-      <div class="event-list" id="event-list"></div>
+      <div class="upcoming side-upcoming">
+        <div class="card-header">
+          <span class="card-title">📌 다가오는 핵심 일정</span>
+          <span style="font-size: 11px; color: var(--text-secondary);">클릭 시 원문 메일</span>
+        </div>
+        <div id="upcoming-list"><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19fcff526ff2ee52','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">⏰ [마감] DEFENDER EXPERIENCE 가망고객 1팀 신청 회신 <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#185FA5; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#E6F1FB; color:#185FA5;">영업/출고</span>
+      <span style="flex:1;">[마감] 영업지점별 KPI 보고_2026년 7월 마감 기준</span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#185FA5; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#E6F1FB; color:#185FA5;">영업/출고</span>
+      <span style="flex:1;">[마감] FY27 Q2 8월 메이드 현황 및 W2 Sales FCST 제출 건</span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">[행사] [운영기획] 8월 시승행사 결과 보고 안내의 건</span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#185FA5; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#E6F1FB; color:#185FA5;">영업/출고</span>
+      <span style="flex:1;">[이슈] RUP 시스템 장애발생 - 8월 10일 (월)</span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">[행사] 8월 시승행사 잔여 기념품 회수 요청의 건</span>
+    </div><div class="upcoming-row">
+      <span style="min-width:48px; color:#7C3AED; font-weight:500;">8/10</span>
+      <span class="upcoming-cat" style="background:#F3E8FF; color:#7C3AED;">회의/화상</span>
+      <span style="flex:1;">[일정] 원주 (송영훈-박재용)  출고일정 변경 재가 부탁드립니다.</span>
+    </div><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19f499f595e6f7b2','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">8/17</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">⏰ [마감] Q2 Demand Creation 시승 종료 <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19f499f595e6f7b2','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">8/23</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">⏰ [마감] Q2 Demand Creation 출고 종료 <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19fcfdb00b606add','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#0891B2; font-weight:500;">8/28</span>
+      <span class="upcoming-cat" style="background:#CFFAFE; color:#0891B2;">교육</span>
+      <span style="flex:1;">🎓 EV 상품 교육 &amp; 9월 성공 전략 미팅 (L&amp;D 센터) <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19fcff526ff2ee52','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">9/11</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">🏕️ DEFENDER EXPERIENCE EVENT (스노우피크 캠프필드) (09-11~09-13) <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div><div class="upcoming-row" style="cursor:pointer;" onclick="window.open('https://mail.google.com/mail/u/0/#all/19f5a6400acc9595','_blank','noopener')" title="클릭하면 원문 메일이 열립니다">
+      <span style="min-width:48px; color:#993C1D; font-weight:500;">11/12</span>
+      <span class="upcoming-cat" style="background:#FAECE7; color:#993C1D;">본사/외부</span>
+      <span style="flex:1;">🏆 FY27 2H Retailer Conference <span style="font-size:11px;color:#0C447C;">↗</span></span>
+    </div></div>
+      </div>
     </div>
   </div>
 
@@ -461,16 +719,9 @@ select { min-width: 160px; cursor: pointer; }
       <span class="card-title">📤 제출 마감 D-day</span>
       <span style="font-size: 11px; color: var(--text-secondary);">메일 클릭 시 원문 열람</span>
     </div>
-    <div id="submit-deadline-list"></div>
+    <div id="submit-deadline-list"><div class="empty-state" style="padding:14px;">📭 예정된 제출 마감이 없습니다</div></div>
   </div>
 
-  <div class="upcoming">
-    <div class="card-header">
-      <span class="card-title">📌 다가오는 핵심 일정</span>
-      <span style="font-size: 11px; color: var(--text-secondary);">당직/PS/대휴 제외</span>
-    </div>
-    <div id="upcoming-list"></div>
-  </div>
 
   <!-- 🆕 v17: 네이버 캘린더 임베드 (공개 URL 실시간 표시) -->
   <div class="card" style="margin-top:16px;">
@@ -482,9 +733,7 @@ select { min-width: 160px; cursor: pointer; }
       </span>
     </div>
     <div id="naver-cal-wrap">
-      <iframe id="naver-cal-frame" src="https://naver.me/Gip32mkQ"
-              style="width:100%; height:600px; border:0.5px solid var(--border-light); border-radius:8px;"
-              loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <iframe id="naver-cal-frame" src="https://naver.me/Gip32mkQ" style="width:100%; height:600px; border:0.5px solid var(--border-light); border-radius:8px;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       <div style="font-size:11px; color:var(--text-tertiary); margin-top:6px; line-height:1.5;">
         ⚠️ 네이버 캘린더에서 일정을 수정하면 이 화면에도 자동 반영됩니다(새로고침 시). 위 박스가 계속 비어 보이면 네이버가 임베드를 막은 것이니 「↗ 새 탭으로 열기」를 사용하세요.
       </div>
@@ -506,7 +755,7 @@ select { min-width: 160px; cursor: pointer; }
       <div class="input-with-label">
         <span class="input-label">📂 구분</span>
         <select id="input-tab">
-          <option value="auto" selected>🤖 자동 분류</option>
+          <option value="auto" selected="">🤖 자동 분류</option>
           <option value="business">💼 업무일정</option>
           <option value="personal">🏠 개인일정</option>
         </select>
@@ -543,15 +792,21 @@ select { min-width: 160px; cursor: pointer; }
   </div>
 
   <div class="footer">
-    <div style="opacity:0.7;">v29 · 박기택 지점장 · KCC오토모빌 일산<br>
+    <div style="opacity:0.7;">v41 · 박기택 지점장 · KCC오토모빌 일산<br>
     매일 04:30 KST 자동 정리 + 「🔄 새로고침」 = Gmail 7일치 즉시 스캔 + 네이버 캘린더 갱신<br>
+    🆕 v41 (8/6 메일 재검수): ★금일 JLR RPM 강성우 일산 방문(8/6 09:30~18:00) 누락분 반영 + 10월 생산 주문 회신 마감(8/6 10:00) + 8/7 외벽청소·디펜더 디젤 증빙 마감·모객 2차 제출 + 8/10 Defender Experience 모객 회신 마감 + 8/28 EV 상품 교육(L&amp;D센터) + 9/11~13 DEFENDER EXPERIENCE EVENT(스노우피크)<br>
     🆕 v28: 메일 본문 2차 검수 — PEF 시각 09:00→09:30~12:30 정정<br>
-    🆕 v29: 📬 메일은 「도착한 날짜」에 기록(발신시각·발신자·제목) — 6/3 GRS 준비리스트·6/1 도착분 추가. 마감/행사는 마감일·행사일에 별도 유지
+    🆕 v29: 📬 메일은 「도착한 날짜」에 기록(발신시각·발신자·제목) — 6/3 GRS 준비리스트·6/1 도착분 추가. 마감/행사는 마감일·행사일에 별도 유지<br>
+    🆕 v30: 7월 일정 반영 — PS 간담회(7/8)·박형민 PS교육(7/6)·홀세일개시/PHEV재개/트래커마감(7/3)·시승행사 1·2차(7/11~12·7/18~19)·SV교육(8/5) + PS 7/1~4·대휴(7/1·7/3)<br>
+    🆕 v31: 「🔄 새로고침」이 업무메일 정리 시트를 직접 읽어 위쪽 달력에 반영(📬 메일·마감·일정) — GAS 없이 gviz 연동<br>
+    🆕 v38: 일정 클릭 → <b>해당 원문 이메일로 다이렉트 이동</b>(Gmail 스레드 직링크, 더 이상 검색 아님) + 핵심일정 우측 배치 + 확정일정 반영<br>
+    🆕 v33: 「🔄 새로고침」 원버튼 완전동기화 — Gmail→시트 자동 업데이트(GAS 웹앱) 후 달력 반영 · 「📊 시트 열기」 새 시트(일산_업무메일_정리_2026) 연결<br>
+    🆕 v32: 업무메일 시트를 최근 1개월(40건)로 확장 연결 — 이후 15일 단위 갱신
   </div>
 
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast">✓ 업무메일 시트 동기화 (0.5초) · 신규 0건 / 중복 362건</div>
 
 <script>
 // ===== 카테고리 정의 =====
@@ -574,6 +829,7 @@ const CATS = {
 };
 
 // ===== GAS 웹앱 URL 관리 =====
+const MAIL_SHEET_ID = '1Ob1HuJ_W6jL1jUIvTB_urap4YsL9rsdanOZpi3APZL4'; // 업무메일 정리 시트(링크공개·뷰어)
 const GAS_URL_KEY = 'gtpark_gas_url_v5';
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxQFiHzXOE0Ffbm1xEM9s3EiA6zyeUzmESh5vsNLUlzcYbNA4Pgp6u4JgLmQqHqqRxs/exec';
 function getGasUrl() { return localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL; }
@@ -824,6 +1080,96 @@ function extractTimeFromText(text) {
   return null;
 }
 
+// ===== v34~38: 메일 확정 일정. mid=Gmail 스레드ID → 클릭 시 해당 메일로 다이렉트 오픈 =====
+const confirmedSchedule = {
+  "2026-08-11": [
+    { time:"09:10", cat:"training", title:"🎓 [교육] 전기차 기본지식 온라인 교육 1차 (SE 전원 필수)", src:"mail-sched", mid:"19fa79d25d96b44c", detail:"09:10~12:00 · 영업사원 전원 이수 필수, PS(Q2워크샵 미참석)·SA 지점1명 필수 · Adobe Connect→Teams 전환 · 2차 8/13" },
+    { time:"13:00", cat:"external", title:"⏰ [마감] 8월 메이드현황·Sales FCST 제출", src:"mail-sched", mid:"19fea127567d733e", detail:"첨부양식 작성 제출 + CXP 반영 · JLR 김태형" }
+  ],
+  "2026-08-12": [
+    { time:"", cat:"external", title:"⏰ [마감] 7월 인센티브 최종 신청금액 확정", src:"mail-sched", mid:"19fa1d3ffdc7f6ea", detail:"7월 신차 프로모션/인센티브 지원금 · 제출 8/3·증빙 8/10·교차회신~8/10 경과분 최종확정" }
+  ],
+  "2026-08-13": [
+    { time:"09:10", cat:"training", title:"🎓 [교육] 전기차 기본지식 온라인 교육 2차", src:"mail-sched", mid:"19fa79d25d96b44c", detail:"09:10~12:00 · 1차(8/11) 대체 차수, 둘 중 하루 참석 · Teams" }
+  ],
+  "2026-08-27": [
+    { time:"", cat:"training", title:"⏰ [마감] L&D Excellence 7월 신규 콘텐츠 이수", src:"mail-sched", mid:"19fb20876f1b5da1", detail:"Global Mandated Learning · Sales 등 대상 이수 요청" }
+  ],
+  "2026-09-07": [
+    { time:"09:00", cat:"training", title:"🎓 [교육] 13차 PS 신규교육 1주차 (9/7~11)", src:"mail-sched", mid:"19fdabb1aa840097", detail:"09:00~17:00 · JLR L&D센터(분당) · ML유니폼·노트북 지참 · 대상 명단 첨부 확인" }
+  ],
+  "2026-09-14": [
+    { time:"09:00", cat:"training", title:"🎓 [교육] 13차 PS 신규교육 2주차 (9/14~18)", src:"mail-sched", mid:"19fdabb1aa840097", detail:"09:00~17:00 · JLR L&D센터(분당)" }
+  ],
+  "2026-09-21": [
+    { time:"09:00", cat:"training", title:"🎓 [교육] 13차 PS 신규교육 3주차 온라인 (9/21,22,23,29,30)", src:"mail-sched", mid:"19fdabb1aa840097", detail:"09:00~17:00 · 온라인 Teams" }
+  ],
+
+  "2026-07-20": [
+    { time:"12:00", cat:"external", title:"⏰ [마감] 7월 소방안전 점검 결과표 제출", src:"mail-sched", mid:"19f7e6f6c14c61f5", detail:"정오까지 회신 · 담당 변경(윤병문→김관우)<br>근거: 운영기획 김관우 2026-07-20" },
+    { time:"16:00", cat:"external", title:"⏰ [마감] ASAP 인센티브 실판매자 확인 회신", src:"mail-sched", mid:"19f69b8a9a1c645d", detail:"FY27 Q1 액세서리 · Sales BV열 기재 후 16시까지(천이대) · 이후 반영 불가<br>근거: 서비스기획 천이대 2026-07-16" },
+    { time:"종일", cat:"sales", title:"📦 홀세일 실행 개시 · PDI 셧다운 (DONG-A GLAUCOS)", src:"mail-sched", mid:"19f5e67d85af52e3", detail:"7/14 입항 → 7/20 개시<br>근거: JLRK 전보연 2026-07-14" }
+  ],
+  "2026-07-21": [
+    { time:"17:00", cat:"meeting", title:"⏰ [회신] ONE MEMBERSHIP 교육 참석자 회신", src:"mail-sched", mid:"19f6846fac216637", detail:"기한 7/22이나 당일 경주 출장 → 7/21 선처리 권장<br>일산 대상: 박기택·김용운·조경문·권웅택" }
+  ],
+  "2026-07-22": [
+    { time:"05:30", cat:"external", title:"🚄 SRT301 수서→경주 (1호차 4A)", src:"mail-sched", mid:"19f685eaecdc3793", detail:"05:30–07:31 · 동승 박헌우 2A/윤승목 3A/강신규 3B/문주연 4B<br>근거: 운영기획 김관우 2026-07-16" },
+    { time:"10:00", cat:"meeting", title:"🏨 FY27 MBO & Retailer Workshop Day1 (경주 라한호텔)", src:"mail-sched", mid:"19f837728a266164", detail:"10:00~18:00 · 참석 필수 · 사전학습 4항목<br>※ 당초 7/23~24 → 7/22~23 정정<br>근거: JLRK 조경아 D-1 안내 2026-07-21" }
+  ],
+  "2026-07-23": [
+    { time:"07:00", cat:"meeting", title:"🏨 FY27 MBO Workshop Day2 (토함산 하이킹)", src:"mail-sched", mid:"19f837728a266164", detail:"07:00~13:30 종료<br>근거: JLRK 조경아 D-1 안내 2026-07-21" }
+  ],
+  "2026-07-24": [
+    { time:"09:00", cat:"external", title:"🎤 KCC오토그룹 하반기 킥오프", src:"mail-sched", mid:"19f8873504eee643", detail:"09:00~18:00 · 어울림플라자 다목적강당 B동 지하2층(서울 강서구 공항대로 489)<br>09:10 시작·세일즈 13:00 합류·★회식 미진행<br>근거: 운영기획 문지훈 2026-07-22" }
+  ],
+  "2026-07-27": [
+    { time:"09:00", cat:"training", title:"🎓 JLRK ONE MEMBERSHIP 프로그램 교육", src:"mail-sched", mid:"19f834ded1fadcd0", detail:"09:00~12:00 · JLR L&D Center(성남 분당 황새울로240번길 12)<br>일산 대상: 박기택·김용운·조경문·권웅택<br>근거: JLRK 김보배 2026-07-21" },
+    { time:"11:00", cat:"meeting", title:"💻 [택1·1차] RPTK Action 설명 세션 (Teams)", src:"mail-sched", mid:"19f8e636a2f9ceca", detail:"⚠️ ONE MEMBERSHIP 교육(9~12시)과 겹침 → 7/28 2차 권장<br>주최: JLRK 김지훈 · 근거 2026-07-23" },
+    { time:"16:00", cat:"external", title:"⏰ [마감] KCC 핵심가치 우수사례 제출", src:"mail-sched", mid:"19f4a3d0f07ec09d", detail:"지점별 최소 1건 · 시상 있음<br>근거: 운영기획 송원규 2026-07-10" }
+  ],
+  "2026-07-28": [
+    { time:"11:00", cat:"meeting", title:"💻 [택1·2차] RPTK Action 설명 세션 (Teams)", src:"mail-sched", mid:"19f8e636a2f9ceca", detail:"11:00~11:30 · MS Teams · 1차(7/27)·2차(7/28) 중 택1<br>★ 7/27은 교육과 겹쳐 이 2차 권장<br>RPTK: Central Lead 전환율 3% / 지점장 확인 입력률 90% / 고객맞춤 시승 60%<br>주최: JLRK 김지훈 · 근거 2026-07-23" }
+  ],
+  "2026-08-05": [
+    { time:"09:00", cat:"training", title:"🎓 FY27 Q2 Special Vehicle 교육 & VRM 필기평가 Day1", src:"mail-sched", mid:"19f167eaad09a1b4", detail:"09:00~17:00 · JLR L&D 센터<br>SV 전담 리테일러 2명 참석 필수<br>근거: JLRK 이예준 2026-06-30" }
+  ],
+  "2026-08-06": [
+    { time:"09:00", cat:"training", title:"🎓 FY27 Q2 Special Vehicle 교육 & VRM 필기평가 Day2", src:"mail-sched", mid:"19f167eaad09a1b4", detail:"09:00~17:00 · JLR L&D 센터<br>근거: JLRK 이예준 2026-06-30" },
+    { time:"09:30", cat:"meeting", title:"⭐🤝 JLR RPM 강성우 일산 방문 (AI·Dashboard 논의)", src:"mail-sched", mid:"19fd0d0665e25b46", detail:"<strong>8/6(목) 09:30~18:00 · 일산전시장</strong><br>주최: 강성우 RPM(skang11) · Teams 병행(모임 ID 321 235 124 879 040 · 암호 3Ja7nc9R)<br>당초 8/7(금) 방문 요청(8/4 메일) → 8/5 16:25 초대 업데이트로 8/6 확정, 별도 「AI 활용 관련 회의」 초대는 8/5 취소됨<br>안건: 현재 활용 중인 Dashboard·AI 활용 사례 논의" },
+    { time:"10:00", cat:"external", title:"⏰ [마감] 10월 생산 예정 고객 주문 회신 (영업지원 이정은)", src:"mail-sched", mid:"19fd05361f8de941", detail:"8/6(목) 오전 10시까지 회신 · 입항X 생산O(10월 생산 반영)<br>리스트 외 생산 필요 고객은 생산 가능 트림 확인 후 기재 · 배정취소·장기계약 파일 내 확인<br>근거: 영업지원 이정은 2026-08-05" },
+    { time:"종일", cat:"sales", title:"📦 시승행사 물자 도착 (ONE MEMBERSHIP POP 동봉)", src:"mail-sched", mid:"19fd0cb6e2fd4a25", detail:"8/6 시승행사 물자와 함께 A5 POP 홍보물 배송 · 상담 테이블 비치(8/10 One Membership 개편 시행)<br>근거: 운영기획 김관우 2026-08-05" }
+  ],
+  "2026-08-07": [
+    { time:"종일", cat:"etc", title:"🧹 외벽청소 — 일산전시장 (2026년 2회차)", src:"mail-sched", mid:"19fcf788920bdb28", detail:"서초 8/1 → 분당 8/5 → 성남서비스 8/6 → <strong>일산 8/7(금)</strong><br>근거: 운영기획 송원규 2026-08-05" },
+    { time:"11:00", cat:"external", title:"⏰ [마감] 디펜더 디젤 6월 출고정지 차량 증빙 신청 (오전까지)", src:"mail-sched", mid:"19fd0f7eca14d9ab", detail:"주유권·개별소비세 지원금 신청 파일 8/7(금) 오전까지 제출<br>프로그램명: \"개별소비세 - 디펜더 출고 정지 차량 지원 2\" · 7월 마감 파일에 추가 기재<br>근거: JLRK 이재림 2026-08-05" },
+    { time:"18:00", cat:"external", title:"⏰ [마감] 8월 시승행사 모객 현황 2차 제출 (RPM 강성우)", src:"mail-sched", mid:"19fc51357316e974", detail:"1차 8/5(수) 퇴근 전 · <strong>2차 8/7(금)</strong> 기준 모객 현황 제출<br>근거: RPM 강성우 2026-08-03" }
+  ],
+  "2026-08-10": [
+    { time:"10:00", cat:"external", title:"⏰ [마감] DEFENDER EXPERIENCE 가망고객 1팀 신청 회신", src:"mail-sched", mid:"19fcff526ff2ee52", detail:"9/11~13 행사 · 일산 가망고객 <strong>1팀</strong> 선정 후 8/10(월) 오전 10시까지 회신(허소영 취합, SC 모객 8/9까지)<br>디펜더 미보유 가망고객은 지점 디펜더 차량 지원 필요<br>+ 이날부터 ONE MEMBERSHIP 개편 공식 시행<br>근거: 운영기획 김관우·허소영 2026-08-05" }
+  ],
+  "2026-08-09": [
+    { time:"종일", cat:"external", title:"⏰ [마감] Q2 Demand Creation 캠페인 신청 종료", src:"mail-sched", mid:"19f499f595e6f7b2", detail:"제휴: 현대백화점·하나카드·KB<br>근거: 운영기획 김관우 2026-07-10" }
+  ],
+  "2026-08-17": [
+    { time:"종일", cat:"external", title:"⏰ [마감] Q2 Demand Creation 시승 종료", src:"mail-sched", mid:"19f499f595e6f7b2", detail:"근거: 운영기획 김관우 2026-07-10" }
+  ],
+  "2026-08-23": [
+    { time:"종일", cat:"external", title:"⏰ [마감] Q2 Demand Creation 출고 종료", src:"mail-sched", mid:"19f499f595e6f7b2", detail:"근거: 운영기획 김관우 2026-07-10" }
+  ],
+  "2026-08-28": [
+    { time:"14:00", cat:"training", title:"🎓 EV 상품 교육 & 9월 성공 전략 미팅 (L&D 센터)", src:"mail-sched", mid:"19fcfdb00b606add", detail:"<strong>8/28(금) 14:00~20:00 · JLR L&D 센터 · 대면 · 저녁식사 포함</strong><br>대상: 수도권 영업 관리자(일산 포함 10개 지점)<br>안건: 8월 마감 리뷰 · 우수사례 · EV 전동화 교육 · 9월 전략 · 현장 의견 청취<br>상세 Agenda 추후 안내 · 불참 시 사전 통보<br>근거: JLRK L&D 김용길 2026-08-05" }
+  ],
+  "2026-11-12": [
+    { time:"09:30", cat:"external", title:"🏆 FY27 2H Retailer Conference", src:"mail-sched", mid:"19f5a6400acc9595", detail:"09:30~20:00 · 시그니엘 부산 그랜드 볼룸(부산 해운대구 달맞이길 30)<br>중식·석식 포함 · 숙박 자비·별도 예약<br>근거: JLRK M&BO 2026-07-13" }
+  ]
+};
+const confirmedSpans = [
+  { startDate:"2026-07-22", endDate:"2026-07-23", cat:"meeting", title:"🏨 경주 워크샵 출장 (FY27 MBO & Retailer Workshop)", src:"mail-sched", mid:"19f837728a266164", detail:"경주 라한호텔 1박2일 · 참석 확정" },
+  { startDate:"2026-08-08", endDate:"2026-08-09", cat:"external", title:"🚗 8월 시승행사 (디펜더 트로피 에디션)", src:"mail-sched", mid:"19f634d43d1311c3", detail:"일산전시장 · ⚠️ 지점별 표엔 일산 8/8 단일 — 운영일 확인 필요" },
+  { startDate:"2026-09-11", endDate:"2026-09-13", cat:"external", title:"🏕️ DEFENDER EXPERIENCE EVENT (스노우피크 캠프필드)", src:"mail-sched", mid:"19fcff526ff2ee52", detail:"9/11(금)~13(일) 2박3일 · 경기 용인 에버랜드로 392<br>55팀(오너 33·스노우피크 VIP 5·가망 17) · 일산 가망고객 1팀 모객(8/10 회신)<br>참가비: 텐트 보유 20만/미보유 30만 · 가망고객은 지점 디펜더 차량 지원 필요<br>근거: 운영기획 김관우 2026-08-05" }
+];
+
 // ===== 기본 일정 데이터 (이전 v3에서 가져옴) =====
 const businessEvents = {
   "2026-05-04": [{ "time": "종일", "cat": "training", "title": "5월 JLRK TV 방영", "src": "jlrk", "detail": "발신: YeJun Lee (ylee13@jaguarlandrover.com)<br>주제: Range Rover SV Black Media Day, Bespoke Studio, Destination Defender 4월 행사 리캡" }],
@@ -852,8 +1198,18 @@ const businessEvents = {
   "2026-06-14": [{ "time": "종일", "cat": "external", "title": "🚗 RRS 시승행사 (Experience Week) 2일차", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e8769389f5eb83" }],
   "2026-06-17": [{ "time": "16:00-17:30", "cat": "meeting", "title": "⭐⭐⭐ FY27 Q1 5P 미팅 — 일산(KCC) 대면 ★박 지점장 직접★", "src": "jlrk", "url": "https://mail.google.com/mail/u/0/#all/19e7265bad02cf06", "detail": "<strong>📅 2026-06-17 (수) 16:00 ~ 17:30 · 대면</strong><br>발신: 김윤민 (YunMin Kim, ykim2@jaguarlandrover.com / JLR Korea)<br><br><strong>자료 회신 기한: 6/12(금) 15:00</strong> (양식 배포 6/5 15시)<br>평가 항목: 자료 작성·데이터 신뢰성·판매 운영 계획 수립·이행 여부·미팅 진행 역량 종합 평가<br>해약 관련 평가 항목은 미팅 당일 안내<br><br>일정 연기 불가 (타 리테일러 스왑 또는 6/11~12 당겨서만 가능)<br>타사: HS 6/15, AJU 6/15, WB·HY·EN·JL 6/16, CH 6/17 14시" }],
   "2026-06-20": [{ "time": "종일", "cat": "external", "title": "🎟️ SV EVENT (포르쉐클럽 초청) · 서초 메인·전 지점 협조", "src": "mail", "url": "https://mail.google.com/mail/u/0/#all/19e865a6c9232099", "detail": "<strong>📅 2026-06-20 (토) · 서초전시장 메인</strong><br>발신: 송원규 (운영기획, swk@kcc.co.kr)<br>SV Zone 활성화 행사(분기 2~3회 예정) · 포르쉐클럽 운영진·정회원 15팀 초청<br>전 지점 참여 협조 요청 — 일산 지원/참여 여부 확인 필요" }],
-  "2026-07-01": [{ "time": "08:30", "cat": "training", "title": "🆕 JLRK TV (월간 방영)", "src": "cal", "detail": "캘린더 등록된 매월 첫째 수요일 정기 일정<br>전 리테일러 영업·서비스 직원 대상" }],
+  "2026-07-01": [{ "time": "08:30", "cat": "training", "title": "🆕 JLRK TV (월간 방영)", "src": "cal", "detail": "캘린더 등록된 매월 첫째 수요일 정기 일정<br>전 리테일러 영업·서비스 직원 대상" }, { "time": "종일", "cat": "ps", "title": "[PS] 이영광", "src": "cal" }, { "time": "종일", "cat": "daehyu", "title": "대체휴무 — 김성일, 김용운", "src": "cal" }],
+  "2026-07-02": [{ "time": "종일", "cat": "ps", "title": "[PS] 이영광, 박형민", "src": "cal" }],
+  "2026-07-03": [{ "time": "종일", "cat": "ps", "title": "[PS] 이영광, 이찬영", "src": "cal" }, { "time": "종일", "cat": "daehyu", "title": "대체휴무 — 윤상수", "src": "cal" }, { "time": "종일", "cat": "sales", "title": "🚢 홀세일 개시·PDI 셧다운 (GLOVIS SIRIUS)", "src": "jlrk", "detail": "입항 6/28 → PDI 입고 6/29 → 통관완료 PDI 시작 7/1 → PDI 셧다운·홀세일 실행 개시 7/3. 발신: 전병준(JLRK)" }, { "time": "종일", "cat": "sales", "title": "🔧 PHEV(RR·RRS) 등록/배송 재개", "src": "jlrk", "detail": "RR & RRS PHEV 조치 후 등록·고객인도 가능. 등록/배송 작업 7/3부터, 출고가능 7월 중순 예상. 발신: 전병준(JLRK)" }, { "time": "종일", "cat": "sales", "title": "📤 7월 홀세일 트래커(WHS & RT FCST) 제출 마감", "src": "mail", "detail": "FY27 Q2 7월 홀세일 트래커 7/3(금)까지 공유. 발신: 김태형(JLRK)" }],
+  "2026-07-04": [{ "time": "종일", "cat": "ps", "title": "[PS] 이영광, 박형민", "src": "cal" }],
+  "2026-07-06": [{ "time": "종일", "cat": "training", "title": "🎓 박형민 PS Welcome 교육 (L&D센터)", "src": "jlrk", "detail": "박형민 PS Welcome & Foundation in Client Experience 교육. L&D센터 주관. 발신: 이예준(ylee13)" }],
+  "2026-07-08": [{ "time": "16:00-17:00", "cat": "meeting", "title": "⭐ PS 간담회 (지점장+전 PS 참석)", "src": "mail", "detail": "<strong>📅 2026-07-08 (수) 16:00~17:00 · 서초전시장 7층 회의실</strong><br>2분기 마감 PS 간담회. 상무님 요청으로 지점장 포함 전 PS 참석. 간담회 후 회식 예정.<br><strong>참석 회신 마감: 7/2(목) 13:00</strong><br>발신: 송원규(운영기획, swk@kcc.co.kr)" }],
+  "2026-07-11": [{ "time": "종일", "cat": "external", "title": "🚗 시승행사(익스피리언스 위크) 1차", "src": "jlrk", "detail": "7/11~12 · 1차는 기존 제출 수량으로 진행, 체험은 서초만 진행. 발신: 송원규(운영기획)" }],
+  "2026-07-12": [{ "time": "종일", "cat": "external", "title": "🚗 시승행사(익스피리언스 위크) 1차 2일차", "src": "jlrk" }],
+  "2026-07-18": [{ "time": "종일", "cat": "external", "title": "🚗 시승행사(익스피리언스 위크) 2차", "src": "jlrk", "detail": "7/18~19 · 2차는 기프트·케이터링만 운영. 발신: 송원규(운영기획)" }],
+  "2026-07-19": [{ "time": "종일", "cat": "external", "title": "🚗 시승행사(익스피리언스 위크) 2차 2일차", "src": "jlrk" }],
   "2026-07-17": [{ "time": "종일", "cat": "holiday", "title": "제헌절", "src": "gov", "detail": "2026년부터 18년 만에 공휴일 재지정" }],
+  "2026-08-05": [{ "time": "종일", "cat": "training", "title": "🎓 FY27 Q2 Special Vehicle 교육 & VRM 평가 (Date Saver)", "src": "jlrk", "detail": "[잠정·Date Saver] FY27 Q2 디자인·테크놀로지 심화 과정 & VRM 필기 테스트. 8월 SV Specialist 교육 참석자 명단 공유됨. 정확한 기간·장소 확정 시 업데이트 필요. 발신: 이예준(ylee13)" }],
   "2026-08-15": [{ "time": "종일", "cat": "holiday", "title": "광복절", "src": "gov" }],
   "2026-08-17": [{ "time": "종일", "cat": "holiday", "title": "광복절 대체공휴일", "src": "gov", "detail": "8/15(토) → 8/17(월) 대체" }],
   "2026-09-24": [{ "time": "종일", "cat": "holiday", "title": "추석 연휴 (추석 전날)", "src": "gov" }],
@@ -1182,6 +1538,7 @@ function renderEventItem(e, withDate){
 
   return `<div class="event-item ${priorityCls}" style="border-left-color:${c.color};${e.url ? 'cursor:pointer;' : ''}" ${e.url ? `onclick="window.open('${e.url}','_blank','noopener')" title="클릭하면 해당 메일이 열립니다"` : ''}>
     ${deleteBtn}
+    ${e.url ? `<button onclick="window.open('${e.url}','_blank','noopener'); event.stopPropagation();" title="원문 메일 열기" style="position:absolute;top:6px;right:6px;font-size:10px;padding:2px 7px;border-radius:5px;background:#E6F1FB;color:#185FA5;border:.5px solid #185FA5;cursor:pointer;font-weight:600;z-index:2;">📧 메일</button>` : ''}
     <div class="event-time">${dateLabel}${e.time} · <span style="color:${c.color};font-weight:500;">${c.label}</span> ${srcBadge}</div>
     <div class="event-title">${e.title}${e.url ? ' <span style="font-size:11px;color:#0C447C;">↗</span>' : ''}</div>
     ${detailHtml}
@@ -1208,7 +1565,7 @@ function renderEventList(){
           cat: ev.cat,
           title: ev.title + (totalDays > 1 ? ` (${ev.startDate.slice(5)} ~ ${ev.endDate.slice(5)})` : ''),
           src: ev.src, detail: ev.detail, date: selectedDate,
-          userId: ev.userId
+          userId: ev.userId, url: ev.url
         });
       }
     });
@@ -1262,7 +1619,7 @@ function renderUpcoming(){
   spans.forEach(ev => {
     if(parseDate(ev.endDate) >= new Date(todayY, todayM-1, todayD)){
       upcoming.push({
-        date: ev.startDate, cat: ev.cat,
+        date: ev.startDate, cat: ev.cat, url: ev.url,
         title: ev.title + ` (${ev.startDate.slice(5)}~${ev.endDate.slice(5)})`
       });
     }
@@ -1276,10 +1633,12 @@ function renderUpcoming(){
   box.innerHTML = upcoming.slice(0,12).map(e=>{
     const c = CATS[e.cat] || CATS.etc;
     const [y,m,d] = e.date.split('-');
-    return `<div class="upcoming-row">
+    const clickable = e.url ? `style="cursor:pointer;" onclick="window.open('${e.url}','_blank','noopener')" title="클릭하면 원문 메일이 열립니다"` : '';
+    const arrow = e.url ? ' <span style="font-size:11px;color:#0C447C;">↗</span>' : '';
+    return `<div class="upcoming-row" ${clickable}>
       <span style="min-width:48px; color:${c.color}; font-weight:500;">${parseInt(m)}/${parseInt(d)}</span>
       <span class="upcoming-cat" style="background:${c.bg}; color:${c.color};">${c.label}</span>
-      <span style="flex:1;">${e.title}</span>
+      <span style="flex:1;">${e.title}${arrow}</span>
     </div>`;
   }).join('');
 }
@@ -1620,7 +1979,7 @@ async function initAutoSync() {
 // 🔄 시트 동기화 — CORS 우회 방식 (새 탭에서 직접 호출)
 // ═══════════════════════════════════════════════════════════
 const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxQFiHzXOE0Ffbm1xEM9s3EiA6zyeUzmESh5vsNLUlzcYbNA4Pgp6u4JgLmQqHqqRxs/exec';
-const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1FmiR6GZkUTf0kZreZLMFFNTd29A3cwCOMBMFMIg_dM4/edit';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1Ob1HuJ_W6jL1jUIvTB_urap4YsL9rsdanOZpi3APZL4/edit?gid=791435788#gid=791435788';
 
 // ═════════════════════════════════════════════════════════════
 // v12 ─ JSONP 기반 자동 머지 새로고침
@@ -1637,91 +1996,165 @@ const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1FmiR6GZkUTf0kZreZLMFF
 // ═════════════════════════════════════════════════════════════
 
 // (1) 메인 새로고침 함수 — JSONP 호출 (v13: 45초 타임아웃 + 진행 상태)
+const WORKMAIL_GAS_URL = 'https://script.google.com/macros/s/AKfycbzXQVSmTv78uTpsslT0ZS5hA4RFf7y7g6W0X3k15HlehclA8jMqvIf90nqzNGNVNlNc/exec';
+
 function refreshAndSync() {
+  // v33: (1) GAS 웹앱이 Gmail을 스캔해 업무메일 시트를 먼저 업데이트 → (2) gviz로 시트를 읽어 업무일정 달력에 반영
   const btn = document.getElementById('refresh-btn');
   const originalText = btn ? btn.innerHTML : null;
-  if (btn) {
-    btn.innerHTML = '⏳ 스캔 중...';
-    btn.disabled = true;
-  }
-  showToast('🔄 Gmail 7일치 스캔 시작… (~10초 예상)');
+  if (btn) { btn.innerHTML = '⏳ 시트 업데이트 중...'; btn.disabled = true; }
+  showToast('📧 Gmail → 업무메일 시트 업데이트 중…');
 
-  // 🆕 v19: 새로고침 시 네이버 캘린더 iframe도 함께 갱신 (Gmail 성공/실패와 무관)
-  (function(){ const nf = document.getElementById('naver-cal-frame'); if (nf) { const s = nf.src; nf.src = 'about:blank'; setTimeout(()=>{ nf.src = s; }, 60); } })();
+  const cbName = '_wm_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  let done = false, scriptEl = null, to = null;
+  const finish = function(msg){
+    if (done) return; done = true;
+    if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+    try { delete window[cbName]; } catch(e) { window[cbName] = undefined; }
+    if (to) clearTimeout(to);
+    if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+    if (msg) showToast(msg);
+    fetchSheetEvents(false);
+    (function(){ const nf = document.getElementById('naver-cal-frame'); if (nf) { const s = nf.src; nf.src = 'about:blank'; setTimeout(function(){ nf.src = s; }, 60); } })();
+  };
+  window[cbName] = function(resp){
+    if (resp && resp.ok) {
+      finish(resp.added > 0
+        ? ('📧 시트에 새 메일 ' + resp.added + '건 추가 (' + resp.range + ')')
+        : '📧 시트 최신 상태 — 새 메일 없음');
+    } else {
+      finish('⚠️ 시트 업데이트 실패: ' + (resp && resp.error ? resp.error : '알 수 없음') + ' — 달력만 갱신합니다');
+    }
+  };
+  to = setTimeout(function(){ finish('⚠️ 시트 업데이트 응답 없음(45초) — 달력만 갱신합니다'); }, 45000);
+  scriptEl = document.createElement('script');
+  scriptEl.src = WORKMAIL_GAS_URL + '?action=update&callback=' + cbName + '&t=' + Date.now();
+  scriptEl.onerror = function(){ finish('⚠️ 시트 업데이트 연결 실패 — 달력만 갱신합니다'); };
+  document.body.appendChild(scriptEl);
+}
 
-  // 고유 콜백 이름 — 동시 호출 충돌 방지
-  const cbName = '_jsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-  let scriptEl = null;
-  let timeoutHandle = null;
-  let progressHandles = [];
+// 업무메일 시트 → 위쪽 달력 머지 (silent=true면 토스트/버튼 표시 없이 조용히)
+function fetchSheetEvents(silent) {
+  const btn = document.getElementById('refresh-btn');
+  const originalText = btn ? btn.innerHTML : null;
+  if (btn && !silent) { btn.innerHTML = '⏳ 시트 읽는 중...'; btn.disabled = true; }
+  if (!silent) showToast('🔄 업무메일 시트 동기화 중…');
+
+  const cbName = '_gviz_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  let scriptEl = null, timeoutHandle = null;
   const startTime = Date.now();
 
   const cleanup = () => {
     if (scriptEl && scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
     try { delete window[cbName]; } catch(e) { window[cbName] = undefined; }
     if (timeoutHandle) clearTimeout(timeoutHandle);
-    progressHandles.forEach(h => clearTimeout(h));
-    progressHandles = [];
-    if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+    if (btn && !silent) { btn.innerHTML = originalText; btn.disabled = false; }
   };
 
-  // 콜백 함수 등록 — GAS 응답 수신 시 실행
-  window[cbName] = function(data) {
+  window[cbName] = function(resp) {
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     cleanup();
-    if (!data || !data.ok) {
-      const errMsg = (data && data.error) ? data.error : '알 수 없는 오류';
-      showToast(`⚠️ GAS 응답 실패 (${elapsed}초): ${errMsg}`);
-      console.error('GAS error:', data);
-      return;
+    try {
+      const rows = (resp && resp.table && resp.table.rows) || [];
+      const events = [];
+      rows.forEach(r => {
+        const c = r.c || [];
+        const gv = (i) => (c[i] ? (c[i].f != null ? c[i].f : c[i].v) : null);
+        const date = normalizeSheetDate(gv(0));
+        if (!date) return;
+        const bunryu = (gv(2) || '').toString().trim();
+        const title  = (gv(3) || '').toString().trim();
+        const sender = (gv(4) || '').toString().trim();
+        const content= (gv(5) || '').toString().trim();
+        const status = (gv(6) || '').toString().trim();
+        if (!title) return;
+        events.push({
+          date: date,
+          time: sender || '메일',
+          cat: mapSheetCat(bunryu),
+          title: (bunryu ? '[' + bunryu + '] ' : '') + title,
+          src: 'sheet',
+          detail: content + (status ? ' · 상태: ' + status : ''),
+          mid: (gv(7) || '').toString().trim(),
+          url: ((gv(7) || '').toString().trim() ? 'https://mail.google.com/mail/u/0/#all/' + (gv(7) || '').toString().trim() : 'https://mail.google.com/mail/u/0/#search/' + encodeURIComponent(title))
+        });
+      });
+      const merged = mergeAutoEvents(events);
+      if (typeof renderCalendar === 'function') renderCalendar();
+      if (typeof updateLastSyncDisplay === 'function') {
+        localStorage.setItem(AUTO_SYNC_KEY, Date.now().toString());
+        updateLastSyncDisplay();
+      }
+      if (!silent) showToast('✓ 업무메일 시트 동기화 (' + elapsed + '초) · 신규 ' + merged.added + '건 / 중복 ' + merged.skipped + '건');
+    } catch(e) {
+      if (!silent) showToast('⚠️ 시트 파싱 오류: ' + e.message);
+      console.error('sheet parse error', e);
     }
-    const events = data.events || [];
-    const merged = mergeAutoEvents(events);
-    if (typeof renderCalendar === 'function') renderCalendar();
-    if (typeof updateLastSyncDisplay === 'function') {
-      localStorage.setItem(AUTO_SYNC_KEY, Date.now().toString());
-      updateLastSyncDisplay();
-    }
-    const summary = data.summary || {};
-    const cats = Object.keys(summary).filter(k => summary[k] > 0)
-      .map(k => `${k}:${summary[k]}`).join(' · ');
-    showToast(`✓ ${elapsed}초 · 신규 ${merged.added}건 / 중복스킵 ${merged.skipped}건 · ${cats}`);
-    console.log('[refreshAndSync] events:', events);
   };
 
-  // 진행 상태 토스트 (10/20/30/40초)
-  progressHandles.push(setTimeout(() => {
-    if (btn && btn.disabled) showToast('⏳ 10초 경과… Gmail 검색 중');
-  }, 10000));
-  progressHandles.push(setTimeout(() => {
-    if (btn && btn.disabled) showToast('⏳ 20초 경과… 메일 본문 파싱 중');
-  }, 20000));
-  progressHandles.push(setTimeout(() => {
-    if (btn && btn.disabled) showToast('⏳ 30초 경과… 거의 다 됐어');
-  }, 30000));
-  progressHandles.push(setTimeout(() => {
-    if (btn && btn.disabled) showToast('⏳ 40초 경과… 첫 호출은 Gmail 권한 승인 때문에 느릴 수 있음');
-  }, 40000));
-
-  // 45초 타임아웃
   timeoutHandle = setTimeout(() => {
     cleanup();
-    showToast('⚠️ 45초 타임아웃 — GAS 처리량이 많은 듯. 다시 시도하거나 「📊 시트 열기」로 확인');
-  }, 45000);
+    if (!silent) showToast('⚠️ 시트 응답 없음 — 시트 공개(링크가 있는 모든 사용자·뷰어) 설정을 확인하세요');
+  }, 12000);
 
-  // <script> 태그 삽입 (JSONP)
   scriptEl = document.createElement('script');
-  scriptEl.src = GAS_WEBAPP_URL +
-    '?action=getschedule' +
-    '&callback=' + encodeURIComponent(cbName) +
-    '&days=7' +  // v14: GAS 30초 한도 회피 위해 7일치만 (30일은 처리 시간 초과)
-    '&t=' + Date.now();  // 캐시 무효화
+  scriptEl.src = 'https://docs.google.com/spreadsheets/d/' + MAIL_SHEET_ID +
+    '/gviz/tq?tqx=out:json;responseHandler:' + cbName + '&t=' + Date.now();
   scriptEl.onerror = () => {
     cleanup();
-    showToast('⚠️ GAS 호출 실패 — getschedule 액션 미배포 또는 네트워크 오류');
+    if (!silent) showToast('⚠️ 시트 로드 실패 — 공개 설정 또는 네트워크를 확인하세요');
   };
   document.body.appendChild(scriptEl);
 }
+
+// gviz 날짜값 정규화: "Date(2026,6,2)" / "2026. 7. 2" / "2026-07-02" → "2026-07-02"
+function normalizeSheetDate(x) {
+  if (x == null) return null;
+  const s = x.toString().trim();
+  let m = s.match(/^Date\((\d+),(\d+),(\d+)/);
+  if (m) return m[1] + '-' + String(+m[2] + 1).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0');
+  m = s.match(/^(\d{4})[.\-\/\s]+(\d{1,2})[.\-\/\s]+(\d{1,2})/);
+  if (m) return m[1] + '-' + String(+m[2]).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return null;
+}
+// 시트 분류 → 달력 카테고리(색상)
+function mapSheetCat(b) {
+  if (!b) return 'mail';
+  if (b.indexOf('마감') >= 0) return 'sales';
+  if (b.indexOf('일정') >= 0) return 'meeting';
+  if (b.indexOf('행사') >= 0) return 'external';
+  if (b.indexOf('출고') >= 0) return 'sales';
+  if (b.indexOf('액션') >= 0 || b.indexOf('이슈') >= 0) return 'sales';
+  return 'mail';
+}
+
+// mid=Gmail 스레드ID → #all/<mid> 로 해당 메일 다이렉트 오픈
+function gmailThreadUrl_(mid){ return 'https://mail.google.com/mail/u/0/#all/' + mid; }
+(function mergeConfirmedSchedule(){
+  try {
+    Object.keys(confirmedSchedule).forEach(function(d){
+      if(!businessEvents[d]) businessEvents[d]=[];
+      confirmedSchedule[d].forEach(function(ev){
+        if(ev.mid && !ev.url) ev.url = gmailThreadUrl_(ev.mid);
+        var key=(ev.title||'').replace(/^[^\uac00-\ud7a3A-Za-z0-9]+/,'').slice(0,14);
+        var dup=businessEvents[d].some(function(e){return (e.title||'').replace(/^[^\uac00-\ud7a3A-Za-z0-9]+/,'').slice(0,14)===key;});
+        if(!dup) businessEvents[d].push(ev);
+      });
+    });
+    if(typeof businessSpanEvents!=='undefined'&&Array.isArray(businessSpanEvents)){
+      confirmedSpans.forEach(function(s){
+        if(s.mid && !s.url) s.url = gmailThreadUrl_(s.mid);
+        var dup=businessSpanEvents.some(function(e){return e.startDate===s.startDate&&(e.title||'').slice(0,8)===(s.title||'').slice(0,8);});
+        if(!dup) businessSpanEvents.push(s);
+      });
+    }
+    if(typeof renderCalendar==='function') renderCalendar();
+  }catch(e){console.error('confirmedSchedule merge error',e);}
+})();
+
+// 페이지 로드 시 업무메일 시트 자동 동기화(조용히)
+setTimeout(function(){ try { fetchSheetEvents(true); } catch(e){ console.error(e); } }, 800);
 
 // (2) 머지 함수 — GAS 응답을 businessEvents 객체에 자동 추가
 //     중복 방지: 같은 날짜에 (제목 첫 20자 == OR VIN/뒷6자리 == OR 시간+제목 == ) 이면 skip
@@ -1867,5 +2300,6 @@ setInterval(renderSubmitDeadlines, 60000);
 
 </script>
 
-</body>
-</html>
+
+
+</div></body></html>
