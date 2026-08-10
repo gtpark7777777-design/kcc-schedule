@@ -2,7 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>일산지점 업무일정 대시보드 v42 · 일정→원문메일 다이렉트</title>
+<title>일산지점 업무일정 대시보드 v43 · 일정→원문메일 다이렉트</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -792,9 +792,9 @@ select { min-width: 160px; cursor: pointer; }
   </div>
 
   <div class="footer">
-    <div style="opacity:0.7;">v42 · 박기택 지점장 · KCC오토모빌 일산<br>
+    <div style="opacity:0.7;">v43 · 박기택 지점장 · KCC오토모빌 일산<br>
     매일 04:30 KST 자동 정리 + 「🔄 새로고침」 = Gmail 7일치 즉시 스캔 + 네이버 캘린더 갱신<br>
-    🆕 v42 (8/6 메일 재검수): ★금일 JLR RPM 강성우 일산 방문(8/6 09:30~18:00) 누락분 반영 + 10월 생산 주문 회신 마감(8/6 10:00) + 8/7 외벽청소·디펜더 디젤 증빙 마감·모객 2차 제출 + 8/10 Defender Experience 모객 회신 마감 + 8/28 EV 상품 교육(L&amp;D센터) + 9/11~13 DEFENDER EXPERIENCE EVENT(스노우피크)<br>
+    🆕 v43 (8/6 메일 재검수): ★금일 JLR RPM 강성우 일산 방문(8/6 09:30~18:00) 누락분 반영 + 10월 생산 주문 회신 마감(8/6 10:00) + 8/7 외벽청소·디펜더 디젤 증빙 마감·모객 2차 제출 + 8/10 Defender Experience 모객 회신 마감 + 8/28 EV 상품 교육(L&amp;D센터) + 9/11~13 DEFENDER EXPERIENCE EVENT(스노우피크)<br>
     🆕 v28: 메일 본문 2차 검수 — PEF 시각 09:00→09:30~12:30 정정<br>
     🆕 v29: 📬 메일은 「도착한 날짜」에 기록(발신시각·발신자·제목) — 6/3 GRS 준비리스트·6/1 도착분 추가. 마감/행사는 마감일·행사일에 별도 유지<br>
     🆕 v30: 7월 일정 반영 — PS 간담회(7/8)·박형민 PS교육(7/6)·홀세일개시/PHEV재개/트래커마감(7/3)·시승행사 1·2차(7/11~12·7/18~19)·SV교육(8/5) + PS 7/1~4·대휴(7/1·7/3)<br>
@@ -1346,7 +1346,7 @@ function getActiveFilters(){
 }
 function filterEvents(list){ const f = getActiveFilters(); return list.filter(e => f[e.cat] !== false); }
 function sortEvents(list){
-  const priority = { meeting:0, training:0, event:1, external:1, sales:2, family:2, health:2, hobby:2, personal:2, etc:3, duty:4, daehyu:5, ps:6 };
+  const priority = { delivery:-1, meeting:0, training:0, event:1, external:1, sales:2, family:2, health:2, hobby:2, personal:2, etc:3, duty:4, daehyu:5, ps:6 };
   return [...list].sort((a,b) => (priority[a.cat]??9) - (priority[b.cat]??9));
 }
 
@@ -2157,7 +2157,7 @@ function gmailThreadUrl_(mid){ return 'https://mail.google.com/mail/u/0/#all/' +
 // 페이지 로드 시 업무메일 시트 자동 동기화(조용히)
 setTimeout(function(){ try { fetchSheetEvents(true); } catch(e){ console.error(e); } }, 800);
 
-// ===== 🚗 출고요청일 라이브 연동 (KCC ILSAN 판매계획 시트) — v42 =====
+// ===== 🚗 출고요청일 라이브 연동 (KCC ILSAN 판매계획 시트) — v43 =====
 // ★매달 유지보수: 새 달 판매계획 탭으로 넘어가면 DELIVERY_GID 를 그 달 탭 gid 로 교체하세요.
 var DELIVERY_SHEET_ID = '1UzlmRSZBmiOHCX0KlbjlZiJJcZro7UgoUG_euwPqLsM';
 var DELIVERY_GID = 1581443804; // 2026-08 일산지점 판매계획 탭
