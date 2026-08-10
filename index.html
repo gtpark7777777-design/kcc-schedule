@@ -2,7 +2,7 @@
 <html lang="ko"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>일산지점 업무일정 대시보드 v41 · 일정→원문메일 다이렉트</title>
+<title>일산지점 업무일정 대시보드 v42 · 일정→원문메일 다이렉트</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -792,9 +792,9 @@ select { min-width: 160px; cursor: pointer; }
   </div>
 
   <div class="footer">
-    <div style="opacity:0.7;">v41 · 박기택 지점장 · KCC오토모빌 일산<br>
+    <div style="opacity:0.7;">v42 · 박기택 지점장 · KCC오토모빌 일산<br>
     매일 04:30 KST 자동 정리 + 「🔄 새로고침」 = Gmail 7일치 즉시 스캔 + 네이버 캘린더 갱신<br>
-    🆕 v41 (8/6 메일 재검수): ★금일 JLR RPM 강성우 일산 방문(8/6 09:30~18:00) 누락분 반영 + 10월 생산 주문 회신 마감(8/6 10:00) + 8/7 외벽청소·디펜더 디젤 증빙 마감·모객 2차 제출 + 8/10 Defender Experience 모객 회신 마감 + 8/28 EV 상품 교육(L&amp;D센터) + 9/11~13 DEFENDER EXPERIENCE EVENT(스노우피크)<br>
+    🆕 v42 (8/6 메일 재검수): ★금일 JLR RPM 강성우 일산 방문(8/6 09:30~18:00) 누락분 반영 + 10월 생산 주문 회신 마감(8/6 10:00) + 8/7 외벽청소·디펜더 디젤 증빙 마감·모객 2차 제출 + 8/10 Defender Experience 모객 회신 마감 + 8/28 EV 상품 교육(L&amp;D센터) + 9/11~13 DEFENDER EXPERIENCE EVENT(스노우피크)<br>
     🆕 v28: 메일 본문 2차 검수 — PEF 시각 09:00→09:30~12:30 정정<br>
     🆕 v29: 📬 메일은 「도착한 날짜」에 기록(발신시각·발신자·제목) — 6/3 GRS 준비리스트·6/1 도착분 추가. 마감/행사는 마감일·행사일에 별도 유지<br>
     🆕 v30: 7월 일정 반영 — PS 간담회(7/8)·박형민 PS교육(7/6)·홀세일개시/PHEV재개/트래커마감(7/3)·시승행사 1·2차(7/11~12·7/18~19)·SV교육(8/5) + PS 7/1~4·대휴(7/1·7/3)<br>
@@ -825,6 +825,7 @@ const CATS = {
   hobby:    { label:'취미/여가', color:'#7C3AED', bg:'#EDE9FE', short:(t)=>t.slice(0,18) },
   etc:      { label:'기타',      color:'#475569', bg:'#F1F5F9', short:(t)=>t.slice(0,18) },
   holiday:  { label:'공휴일',    color:'#DC2626', bg:'#FEE2E2', short:(t)=>t.slice(0,18) },
+  delivery: { label:'출고요청', color:'#DC2626', bg:'#FEE2E2', short:(t)=>t.replace(/⭐+/g,'★').slice(0,20) },
   mail:     { label:'메일',      color:'#0C447C', bg:'#E6F1FB', short:(t)=>t.slice(0,44) }
 };
 
@@ -2155,6 +2156,50 @@ function gmailThreadUrl_(mid){ return 'https://mail.google.com/mail/u/0/#all/' +
 
 // 페이지 로드 시 업무메일 시트 자동 동기화(조용히)
 setTimeout(function(){ try { fetchSheetEvents(true); } catch(e){ console.error(e); } }, 800);
+
+// ===== 🚗 출고요청일 라이브 연동 (KCC ILSAN 판매계획 시트) — v42 =====
+// ★매달 유지보수: 새 달 판매계획 탭으로 넘어가면 DELIVERY_GID 를 그 달 탭 gid 로 교체하세요.
+var DELIVERY_SHEET_ID = '1UzlmRSZBmiOHCX0KlbjlZiJJcZro7UgoUG_euwPqLsM';
+var DELIVERY_GID = 1581443804; // 2026-08 일산지점 판매계획 탭
+function fetchDeliveryEvents(silent){
+  var cbName = 'gvizDel_' + Date.now();
+  var scriptEl = null, timeoutHandle = null;
+  function cleanup(){ try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; } if(scriptEl && scriptEl.parentNode){ scriptEl.parentNode.removeChild(scriptEl); } if(timeoutHandle){ clearTimeout(timeoutHandle); } }
+  window[cbName] = function(resp){
+    cleanup();
+    try {
+      var rows = (resp && resp.table && resp.table.rows) || [];
+      var evs = [];
+      rows.forEach(function(r){
+        var c = r.c || [];
+        var gv = function(i){ return c[i] ? (c[i].f != null ? c[i].f : c[i].v) : null; };
+        var date = normalizeSheetDate(gv(7)); // 8번째 열 = 출고요청일
+        if(!date) return;
+        var cust = (gv(3) || '').toString().trim();
+        var model = (gv(4) || '').toString().trim();
+        var sc = (gv(2) || '').toString().trim();
+        if(!cust && !model) return;
+        evs.push({
+          date: date,
+          time: '출고요청',
+          cat: 'delivery',
+          title: '🚗 [출고요청] ' + cust + (model ? ' · ' + model : ''),
+          src: 'delivery',
+          detail: '출고요청일 · 담당 ' + sc + (model ? ' · ' + model : '')
+        });
+      });
+      mergeAutoEvents(evs);
+      if(typeof renderCalendar === 'function') renderCalendar();
+      if(!silent) showToast('✓ 출고요청일 동기화 · ' + evs.length + '건');
+    } catch(e){ if(!silent) showToast('⚠️ 출고요청 파싱 오류: ' + e.message); console.error('delivery parse', e); }
+  };
+  timeoutHandle = setTimeout(function(){ cleanup(); }, 12000);
+  scriptEl = document.createElement('script');
+  scriptEl.src = 'https://docs.google.com/spreadsheets/d/' + DELIVERY_SHEET_ID + '/gviz/tq?gid=' + DELIVERY_GID + '&tqx=out:json;responseHandler:' + cbName + '&t=' + Date.now();
+  scriptEl.onerror = function(){ cleanup(); if(!silent) showToast('⚠️ 출고요청 시트 로드 실패'); };
+  document.body.appendChild(scriptEl);
+}
+setTimeout(function(){ try { fetchDeliveryEvents(true); } catch(e){ console.error(e); } }, 1300);
 
 // (2) 머지 함수 — GAS 응답을 businessEvents 객체에 자동 추가
 //     중복 방지: 같은 날짜에 (제목 첫 20자 == OR VIN/뒷6자리 == OR 시간+제목 == ) 이면 skip
